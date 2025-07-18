@@ -1,0 +1,219 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* InsightCopilot Design System - Modern Enterprise SaaS */
+
+@layer base {
+  :root {
+    /* Primary brand colors - Purple/Blue gradient inspired */
+    --background: 0 0% 100%;
+    --foreground: 220 13% 18%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 13% 18%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 13% 18%;
+
+    --primary: 252 96% 67%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 252 96% 62%;
+
+    --secondary: 248 73% 95%;
+    --secondary-foreground: 220 13% 18%;
+
+    --muted: 248 73% 97%;
+    --muted-foreground: 220 9% 46%;
+
+    --accent: 248 73% 95%;
+    --accent-foreground: 220 13% 18%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 252 96% 67%;
+
+    --radius: 8px;
+
+    /* Custom semantic tokens */
+    --brand-gradient: linear-gradient(135deg, hsl(252 96% 67%), hsl(269 96% 67%));
+    --brand-gradient-subtle: linear-gradient(135deg, hsl(252 96% 97%), hsl(269 96% 97%));
+    
+    --sidebar-width: 280px;
+    --sidebar-collapsed-width: 72px;
+    
+    --header-height: 64px;
+    
+    /* Shadows */
+    --shadow-soft: 0 4px 6px -1px hsla(220, 13%, 18%, 0.08);
+    --shadow-medium: 0 10px 15px -3px hsla(220, 13%, 18%, 0.1);
+    --shadow-large: 0 25px 50px -12px hsla(220, 13%, 18%, 0.25);
+    
+    /* Animations */
+    --animation-duration: 150ms;
+    --animation-timing: cubic-bezier(0.4, 0, 0.2, 1);
+
+    --sidebar-background: 0 0% 98%;
+
+    --sidebar-foreground: 240 5.3% 26.1%;
+
+    --sidebar-primary: 240 5.9% 10%;
+
+    --sidebar-primary-foreground: 0 0% 98%;
+
+    --sidebar-accent: 240 4.8% 95.9%;
+
+    --sidebar-accent-foreground: 240 5.9% 10%;
+
+    --sidebar-border: 220 13% 91%;
+
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 220 14% 9%;
+    --foreground: 210 40% 98%;
+
+    --card: 220 14% 11%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 220 14% 11%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 252 96% 67%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 252 96% 72%;
+
+    --secondary: 220 14% 16%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 220 14% 14%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 220 14% 16%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 210 40% 98%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 220 14% 9%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 210 40% 98%;
+
+    --border: 220 14% 18%;
+    --input: 220 14% 18%;
+    --ring: 252 96% 67%;
+
+    /* Dark mode gradients */
+    --brand-gradient: linear-gradient(135deg, hsl(252 96% 67%), hsl(269 96% 67%));
+    --brand-gradient-subtle: linear-gradient(135deg, hsl(220 14% 14%), hsl(220 14% 16%));
+    
+    /* Dark shadows */
+    --shadow-soft: 0 4px 6px -1px hsla(0, 0%, 0%, 0.3);
+    --shadow-medium: 0 10px 15px -3px hsla(0, 0%, 0%, 0.4);
+    --shadow-large: 0 25px 50px -12px hsla(0, 0%, 0%, 0.6);
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  /* Brand gradient backgrounds */
+  .bg-brand-gradient {
+    background: var(--brand-gradient);
+  }
+  
+  .bg-brand-gradient-subtle {
+    background: var(--brand-gradient-subtle);
+  }
+
+  /* Custom shadows */
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+  
+  .shadow-medium {
+    box-shadow: var(--shadow-medium);
+  }
+  
+  .shadow-large {
+    box-shadow: var(--shadow-large);
+  }
+
+  /* Sidebar */
+  .sidebar-width {
+    width: var(--sidebar-width);
+  }
+  
+  .sidebar-collapsed-width {
+    width: var(--sidebar-collapsed-width);
+  }
+
+  /* Header */
+  .header-height {
+    height: var(--header-height);
+  }
+
+  /* Animations */
+  .animate-in {
+    animation-duration: var(--animation-duration);
+    animation-timing-function: var(--animation-timing);
+  }
+
+  /* Status indicators */
+  .status-online {
+    @apply bg-success;
+  }
+  
+  .status-busy {
+    @apply bg-warning;
+  }
+  
+  .status-offline {
+    @apply bg-muted-foreground;
+  }
+
+  /* Meeting status */
+  .meeting-live {
+    @apply bg-destructive;
+  }
+  
+  .meeting-scheduled {
+    @apply bg-warning;
+  }
+  
+  .meeting-completed {
+    @apply bg-success;
+  }
+}
