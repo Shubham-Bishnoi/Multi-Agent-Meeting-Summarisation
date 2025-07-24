@@ -1,7 +1,7 @@
 from typing import List, Dict, Any, Optional
 from langchain_openai import ChatOpenAI
 from langchain.schema import HumanMessage, SystemMessage
-from langgraph.graph import Graph, StateGraph, END
+from langgraph.graph import StateGraph, END
 from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict
 import json
@@ -28,10 +28,10 @@ class TaskExtractionAgent:
         self.llm = None
         self.graph = None
         
-        if settings.openai_api_key:
+        if settings.OPENAI_API_KEY:
             self.llm = ChatOpenAI(
                 model="gpt-3.5-turbo",
-                api_key=settings.openai_api_key,
+                api_key=settings.OPENAI_API_KEY,
                 temperature=0.1
             )
             self._build_graph()

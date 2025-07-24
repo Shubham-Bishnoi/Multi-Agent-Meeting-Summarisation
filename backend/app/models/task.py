@@ -42,11 +42,11 @@ class Task(TaskBase):
     confidence_score: Optional[float] = Field(None, ge=0, le=1, description="AI confidence in task extraction")
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
-    class Config:
-        allow_population_by_field_name = True
-        arbitrary_types_allowed = True
-        json_encoders = {ObjectId: str, date: str, datetime: str}
-        schema_extra = {
+    model_config = {
+        "populate_by_name": True,
+        "arbitrary_types_allowed": True,
+        "json_encoders": {ObjectId: str, date: str, datetime: str},
+        "json_schema_extra": {
             "example": {
                 "title": "Follow up with client about project requirements",
                 "description": "Schedule a call to clarify the technical requirements discussed in the meeting",
@@ -57,6 +57,7 @@ class Task(TaskBase):
                 "estimated_hours": 2.0
             }
         }
+    }
 
 class TaskResponse(BaseModel):
     id: str

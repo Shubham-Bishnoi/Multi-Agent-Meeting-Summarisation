@@ -11,11 +11,7 @@ from app.models.meeting import (
 )
 from app.models.user import UserResponse
 from app.services.whisper_transcriber import whisper_service
-from app.db.crud_meetings import (
-    create_meeting, get_meeting_by_id, get_meetings_by_user,
-    update_meeting, delete_meeting, update_meeting_status,
-    get_meeting_stats
-)
+from app.db.crud_meetings import meeting_crud
 from app.db.database import get_database
 from app.routers.auth import require_auth
 from app.config import settings
@@ -25,7 +21,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
 # Ensure upload directory exists
-os.makedirs(settings.upload_dir, exist_ok=True)
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 
 @router.post("/upload", response_model=MeetingResponse)
 async def upload_meeting(
@@ -49,10 +45,10 @@ async def upload_meeting(
         content = await file.read()
         file_size = len(content)
         
-        if file_size > settings.max_file_size:
+        if file_size > settings.MAX_FILE_SIZE_MB * 1024 * 1024:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail=f"File size exceeds maximum allowed size of {settings.max_file_size / (1024*1024):.1f}MB"
+                detail=f"File size exceeds maximum allowed size of {settings.MAX_FILE_SIZE_MB}MB"
             )
         
         # Validate file type
@@ -68,7 +64,7 @@ async def upload_meeting(
         # Generate unique filename
         file_id = str(uuid.uuid4())
         filename = f"{file_id}{file_extension}"
-        file_path = os.path.join(settings.upload_dir, filename)
+        file_path = os.path.join(settings.UPLOAD_DIR, filename)
         
         # Save file
         with open(file_path, "wb") as buffer:
@@ -99,7 +95,7 @@ async def upload_meeting(
             audio_duration=0.0  # Will be updated after transcription
         )
         
-        meeting = await create_meeting(db, meeting_data, str(current_user["_id"]))
+        meeting = await meeting_crud.create_meeting(meeting_data, str(current_user["_id"]))
         if not meeting:
             # Clean up file if meeting creation failed
             try:
@@ -112,23 +108,23 @@ async def upload_meeting(
             )
         
         # Start transcription in background (update status to processing)
-        await update_meeting_status(db, str(meeting["_id"]), "processing")
+        await meeting_crud.update_meeting_status(str(meeting.id), "processing")
         
         # Return meeting response
         return MeetingResponse(
-            id=str(meeting["_id"]),
-            title=meeting["title"],
-            description=meeting["description"],
-            participants=meeting["participants"],
-            status=meeting["status"],
-            transcript=meeting.get("transcript", ""),
-            audio_duration=meeting.get("audio_duration", 0.0),
-            audio_file_size=meeting.get("audio_file_size", 0),
-            transcription_status=meeting.get("transcription_status", "pending"),
-            summary_status=meeting.get("summary_status", "pending"),
-            task_extraction_status=meeting.get("task_extraction_status", "pending"),
-            created_at=meeting["created_at"],
-            updated_at=meeting["updated_at"]
+            id=str(meeting.id),
+            title=meeting.title,
+            description=meeting.description,
+            participants=meeting.participants,
+            status=meeting.status,
+            transcript=meeting.transcript or "",
+            audio_duration=meeting.audio_duration or 0.0,
+            audio_file_size=meeting.audio_file_size or 0,
+            transcription_status=meeting.transcription_status or "pending",
+            summary_status=meeting.summary_status or "pending",
+            task_extraction_status=meeting.task_extraction_status or "pending",
+            created_at=meeting.created_at,
+            updated_at=meeting.updated_at
         )
         
     except HTTPException:
@@ -156,7 +152,7 @@ async def transcribe_meeting(
         db = get_database()
         
         # Get meeting
-        meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -179,7 +175,7 @@ async def transcribe_meeting(
             )
         
         # Update status to processing
-        await update_meeting_status(db, meeting_id, "processing")
+        await meeting_crud.update_meeting_status(meeting_id, "processing")
         
         # Transcribe audio
         try:
@@ -199,7 +195,7 @@ async def transcribe_meeting(
                 "status": "transcribed"
             }
             
-            updated_meeting = await update_meeting(db, meeting_id, update_data)
+            updated_meeting = await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), update_data)
             if not updated_meeting:
                 raise Exception("Failed to update meeting with transcript")
             
@@ -214,7 +210,7 @@ async def transcribe_meeting(
             logger.error(f"Transcription error for meeting {meeting_id}: {e}")
             
             # Update status to failed
-            await update_meeting(db, meeting_id, {
+            await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), {
                 "transcription_status": "failed",
                 "status": "failed"
             })
@@ -259,8 +255,7 @@ async def list_meetings(
             filters["end_date"] = end_date
         
         # Get meetings
-        meetings, total = await get_meetings_by_user(
-            db, 
+        meetings, total = await meeting_crud.get_meetings_by_user(
             str(current_user["_id"]), 
             skip=skip, 
             limit=limit, 
@@ -271,19 +266,19 @@ async def list_meetings(
         meeting_responses = []
         for meeting in meetings:
             meeting_response = MeetingResponse(
-                id=str(meeting["_id"]),
-                title=meeting["title"],
-                description=meeting["description"],
-                participants=meeting["participants"],
-                status=meeting["status"],
-                transcript=meeting.get("transcript", ""),
-                audio_duration=meeting.get("audio_duration", 0.0),
-                audio_file_size=meeting.get("audio_file_size", 0),
-                transcription_status=meeting.get("transcription_status", "pending"),
-                summary_status=meeting.get("summary_status", "pending"),
-                task_extraction_status=meeting.get("task_extraction_status", "pending"),
-                created_at=meeting["created_at"],
-                updated_at=meeting["updated_at"]
+                id=str(meeting.id),
+                title=meeting.title,
+                description=meeting.description,
+                participants=meeting.participants,
+                status=meeting.status,
+                transcript=meeting.transcript or "",
+                audio_duration=meeting.audio_duration or 0.0,
+                audio_file_size=meeting.audio_file_size or 0,
+                transcription_status=meeting.transcription_status or "pending",
+                summary_status=meeting.summary_status or "pending",
+                task_extraction_status=meeting.task_extraction_status or "pending",
+                created_at=meeting.created_at,
+                updated_at=meeting.updated_at
             )
             meeting_responses.append(meeting_response)
         
@@ -310,7 +305,7 @@ async def get_meeting(
     try:
         db = get_database()
         
-        meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -318,19 +313,19 @@ async def get_meeting(
             )
         
         return MeetingResponse(
-            id=str(meeting["_id"]),
-            title=meeting["title"],
-            description=meeting["description"],
-            participants=meeting["participants"],
-            status=meeting["status"],
-            transcript=meeting.get("transcript", ""),
-            audio_duration=meeting.get("audio_duration", 0.0),
-            audio_file_size=meeting.get("audio_file_size", 0),
-            transcription_status=meeting.get("transcription_status", "pending"),
-            summary_status=meeting.get("summary_status", "pending"),
-            task_extraction_status=meeting.get("task_extraction_status", "pending"),
-            created_at=meeting["created_at"],
-            updated_at=meeting["updated_at"]
+            id=str(meeting.id),
+            title=meeting.title,
+            description=meeting.description,
+            participants=meeting.participants,
+            status=meeting.status,
+            transcript=meeting.transcript or "",
+            audio_duration=meeting.audio_duration or 0.0,
+            audio_file_size=meeting.audio_file_size or 0,
+            transcription_status=meeting.transcription_status or "pending",
+            summary_status=meeting.summary_status or "pending",
+            task_extraction_status=meeting.task_extraction_status or "pending",
+            created_at=meeting.created_at,
+            updated_at=meeting.updated_at
         )
         
     except HTTPException:
@@ -353,7 +348,7 @@ async def update_meeting_info(
         db = get_database()
         
         # Check if meeting exists and belongs to user
-        existing_meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        existing_meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not existing_meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -362,7 +357,7 @@ async def update_meeting_info(
         
         # Update meeting
         update_data = meeting_update.dict(exclude_unset=True)
-        updated_meeting = await update_meeting(db, meeting_id, update_data)
+        updated_meeting = await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), update_data)
         
         if not updated_meeting:
             raise HTTPException(
@@ -371,19 +366,19 @@ async def update_meeting_info(
             )
         
         return MeetingResponse(
-            id=str(updated_meeting["_id"]),
-            title=updated_meeting["title"],
-            description=updated_meeting["description"],
-            participants=updated_meeting["participants"],
-            status=updated_meeting["status"],
-            transcript=updated_meeting.get("transcript", ""),
-            audio_duration=updated_meeting.get("audio_duration", 0.0),
-            audio_file_size=updated_meeting.get("audio_file_size", 0),
-            transcription_status=updated_meeting.get("transcription_status", "pending"),
-            summary_status=updated_meeting.get("summary_status", "pending"),
-            task_extraction_status=updated_meeting.get("task_extraction_status", "pending"),
-            created_at=updated_meeting["created_at"],
-            updated_at=updated_meeting["updated_at"]
+            id=str(updated_meeting.id),
+            title=updated_meeting.title,
+            description=updated_meeting.description,
+            participants=updated_meeting.participants,
+            status=updated_meeting.status,
+            transcript=updated_meeting.transcript or "",
+            audio_duration=updated_meeting.audio_duration or 0.0,
+            audio_file_size=updated_meeting.audio_file_size or 0,
+            transcription_status=updated_meeting.transcription_status or "pending",
+            summary_status=updated_meeting.summary_status or "pending",
+            task_extraction_status=updated_meeting.task_extraction_status or "pending",
+            created_at=updated_meeting.created_at,
+            updated_at=updated_meeting.updated_at
         )
         
     except HTTPException:
@@ -405,7 +400,7 @@ async def delete_meeting_endpoint(
         db = get_database()
         
         # Check if meeting exists and belongs to user
-        meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -413,7 +408,7 @@ async def delete_meeting_endpoint(
             )
         
         # Delete audio file if it exists
-        audio_file_path = meeting.get("audio_file_path")
+        audio_file_path = meeting.audio_file_path
         if audio_file_path and os.path.exists(audio_file_path):
             try:
                 os.remove(audio_file_path)
@@ -422,7 +417,7 @@ async def delete_meeting_endpoint(
                 logger.warning(f"Failed to delete audio file {audio_file_path}: {e}")
         
         # Delete meeting from database
-        success = await delete_meeting(db, meeting_id)
+        success = await meeting_crud.delete_meeting(meeting_id, str(current_user["_id"]))
         if not success:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -449,14 +444,14 @@ async def get_meeting_transcript(
     try:
         db = get_database()
         
-        meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Meeting not found"
             )
         
-        transcript = meeting.get("transcript", "")
+        transcript = meeting.transcript or ""
         if not transcript:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -466,8 +461,8 @@ async def get_meeting_transcript(
         return {
             "meeting_id": meeting_id,
             "transcript": transcript,
-            "transcription_status": meeting.get("transcription_status", "pending"),
-            "audio_duration": meeting.get("audio_duration", 0.0)
+            "transcription_status": meeting.transcription_status or "pending",
+            "audio_duration": meeting.audio_duration or 0.0
         }
         
     except HTTPException:
@@ -487,7 +482,7 @@ async def get_meeting_statistics(
     try:
         db = get_database()
         
-        stats = await get_meeting_stats(db, str(current_user["_id"]))
+        stats = await meeting_crud.get_meeting_stats(str(current_user["_id"]))
         
         return stats
         

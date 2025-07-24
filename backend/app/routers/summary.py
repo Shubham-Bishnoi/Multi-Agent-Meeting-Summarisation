@@ -7,8 +7,8 @@ from app.models.summary import (
     SummaryUpdate, SummaryStats
 )
 from app.models.meeting import MeetingResponse
-from app.services.summarizer import summarizer_service
-from app.db.crud_meetings import get_meeting_by_id, update_meeting
+from app.services.summarizer import summarizer
+from app.db.crud_meetings import meeting_crud
 from app.db.database import get_database
 from app.routers.auth import require_auth
 
@@ -27,7 +27,7 @@ async def generate_summary(
         db = get_database()
         
         # Get meeting
-        meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -62,9 +62,7 @@ async def generate_summary(
                 )
         
         # Update meeting status to processing
-        await update_meeting(db, meeting_id, {
-            "summary_status": "processing"
-        })
+        await meeting_crud.update_meeting_status(meeting_id, "processing")
         
         # Prepare summary parameters
         summary_type = "comprehensive"
@@ -78,7 +76,7 @@ async def generate_summary(
         
         try:
             # Generate summary using summarizer service
-            summary_result = await summarizer_service.generate_summary(
+            summary_result = await summarizer.generate_summary(
                 transcript=transcript,
                 meeting_title=meeting["title"],
                 participants=meeting.get("participants", []),
@@ -111,7 +109,7 @@ async def generate_summary(
             if meeting.get("status") == "transcribed":
                 update_data["status"] = "summarized"
             
-            updated_meeting = await update_meeting(db, meeting_id, update_data)
+            updated_meeting = await meeting_crud.update_meeting(meeting_id, update_data)
             if not updated_meeting:
                 raise Exception("Failed to save summary to meeting")
             
@@ -134,9 +132,7 @@ async def generate_summary(
             logger.error(f"Summary generation error for meeting {meeting_id}: {e}")
             
             # Update status to failed
-            await update_meeting(db, meeting_id, {
-                "summary_status": "failed"
-            })
+            await meeting_crud.update_meeting_status(meeting_id, "failed")
             
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -162,7 +158,7 @@ async def get_summary(
         db = get_database()
         
         # Get meeting
-        meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -211,7 +207,7 @@ async def update_summary(
         db = get_database()
         
         # Get meeting
-        meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -233,7 +229,7 @@ async def update_summary(
         updated_summary["updated_at"] = meeting["updated_at"]
         
         # Update meeting with new summary
-        updated_meeting = await update_meeting(db, meeting_id, {
+        updated_meeting = await meeting_crud.update_meeting(meeting_id, {
             "summary": updated_summary
         })
         
@@ -276,7 +272,7 @@ async def delete_summary(
         db = get_database()
         
         # Get meeting
-        meeting = await get_meeting_by_id(db, meeting_id, str(current_user["_id"]))
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
         if not meeting:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -300,7 +296,7 @@ async def delete_summary(
         if meeting.get("status") == "summarized":
             update_data["status"] = "transcribed"
         
-        updated_meeting = await update_meeting(db, meeting_id, update_data)
+        updated_meeting = await meeting_crud.update_meeting(meeting_id, update_data)
         if not updated_meeting:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -345,7 +341,7 @@ async def regenerate_summary(
             )
         
         # Clear existing summary and regenerate
-        await update_meeting(db, meeting_id, {
+        await meeting_crud.update_meeting(meeting_id, {
             "summary": None,
             "summary_status": "processing"
         })
@@ -362,7 +358,7 @@ async def regenerate_summary(
         
         try:
             # Generate new summary
-            summary_result = await summarizer_service.generate_summary(
+            summary_result = await summarizer.generate_summary(
                 transcript=transcript,
                 meeting_title=meeting["title"],
                 participants=meeting.get("participants", []),
@@ -391,7 +387,7 @@ async def regenerate_summary(
                 "summary_status": "completed"
             }
             
-            updated_meeting = await update_meeting(db, meeting_id, update_data)
+            updated_meeting = await meeting_crud.update_meeting(meeting_id, update_data)
             if not updated_meeting:
                 raise Exception("Failed to save regenerated summary")
             
@@ -414,7 +410,7 @@ async def regenerate_summary(
             logger.error(f"Summary regeneration error for meeting {meeting_id}: {e}")
             
             # Update status to failed
-            await update_meeting(db, meeting_id, {
+            await meeting_crud.update_meeting(meeting_id, {
                 "summary_status": "failed"
             })
             

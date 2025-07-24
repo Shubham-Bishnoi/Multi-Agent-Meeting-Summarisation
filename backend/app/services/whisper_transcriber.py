@@ -19,16 +19,16 @@ class WhisperTranscriber:
         self.executor = ThreadPoolExecutor(max_workers=2)
         
         # Initialize OpenAI client
-        if settings.openai_api_key:
-            openai.api_key = settings.openai_api_key
-            self.openai_client = openai.OpenAI(api_key=settings.openai_api_key)
+        if settings.OPENAI_API_KEY:
+            openai.api_key = settings.OPENAI_API_KEY
+            self.openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
     
     def _load_local_model(self):
         """Load local Whisper model"""
         if self.model is None:
             try:
-                logger.info(f"Loading Whisper model: {settings.whisper_model}")
-                self.model = whisper.load_model(settings.whisper_model)
+                logger.info(f"Loading Whisper model: {settings.WHISPER_MODEL}")
+                self.model = whisper.load_model(settings.WHISPER_MODEL)
                 logger.info("Whisper model loaded successfully")
             except Exception as e:
                 logger.error(f"Failed to load Whisper model: {e}")
@@ -102,7 +102,7 @@ class WhisperTranscriber:
                 "language": result.get("language", "unknown"),
                 "segments": segments,
                 "processing_time": processing_time,
-                "model_used": f"whisper-{settings.whisper_model}",
+                "model_used": f"whisper-{settings.WHISPER_MODEL}",
                 "confidence_score": sum(s.get("confidence", 0) for s in segments) / len(segments) if segments else 0.0
             }
             
@@ -279,3 +279,4 @@ class WhisperTranscriber:
 
 # Create global instance
 transcriber = WhisperTranscriber()
+whisper_service = transcriber  # Alias for backward compatibility

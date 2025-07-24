@@ -296,3 +296,34 @@ class TaskCRUD:
 
 # Create instance
 task_crud = TaskCRUD()
+
+# Expose methods as standalone functions for backward compatibility
+async def create_task(task_data: TaskCreate, user_id: str) -> Task:
+    return await task_crud.create_task(task_data, user_id)
+
+async def create_bulk_tasks(tasks_data: List[TaskCreate], user_id: str) -> List[Task]:
+    return await task_crud.create_tasks_bulk(tasks_data, user_id)
+
+async def get_task_by_id(task_id: str, user_id: str) -> Optional[Task]:
+    return await task_crud.get_task_by_id(task_id, user_id)
+
+async def get_tasks_by_user(user_id: str, skip: int = 0, limit: int = 20, **filters) -> tuple[List[Task], int]:
+    return await task_crud.get_tasks_by_user(user_id, skip, limit, **filters)
+
+async def get_tasks_by_meeting(meeting_id: str, user_id: str) -> List[Task]:
+    return await task_crud.get_tasks_by_meeting(meeting_id, user_id)
+
+async def update_task(task_id: str, user_id: str, update_data: TaskUpdate) -> Optional[Task]:
+    return await task_crud.update_task(task_id, user_id, update_data)
+
+async def bulk_update_tasks(task_ids: List[str], user_id: str, update_data: TaskUpdate) -> int:
+    return await task_crud.update_tasks_bulk(task_ids, user_id, update_data)
+
+async def delete_task(task_id: str, user_id: str) -> bool:
+    return await task_crud.delete_task(task_id, user_id)
+
+async def delete_tasks_by_meeting(meeting_id: str, user_id: str) -> int:
+    return await task_crud.delete_tasks_by_meeting(meeting_id, user_id)
+
+async def get_task_stats(user_id: str) -> Dict[str, Any]:
+    return await task_crud.get_task_stats(user_id)

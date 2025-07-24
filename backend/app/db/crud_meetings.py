@@ -213,3 +213,25 @@ class MeetingCRUD:
 
 # Create instance
 meeting_crud = MeetingCRUD()
+
+# Expose methods as standalone functions for backward compatibility
+async def create_meeting(meeting_data: MeetingCreate, user_id: str) -> Meeting:
+    return await meeting_crud.create_meeting(meeting_data, user_id)
+
+async def get_meeting_by_id(meeting_id: str, user_id: str) -> Optional[Meeting]:
+    return await meeting_crud.get_meeting_by_id(meeting_id, user_id)
+
+async def get_meetings_by_user(user_id: str, skip: int = 0, limit: int = 20, **filters) -> tuple[List[Meeting], int]:
+    return await meeting_crud.get_meetings_by_user(user_id, skip, limit, **filters)
+
+async def update_meeting(meeting_id: str, user_id: str, update_data: MeetingUpdate) -> Optional[Meeting]:
+    return await meeting_crud.update_meeting(meeting_id, user_id, update_data)
+
+async def update_meeting_status(meeting_id: str, **kwargs) -> bool:
+    return await meeting_crud.update_meeting_status(meeting_id, **kwargs)
+
+async def delete_meeting(meeting_id: str, user_id: str) -> bool:
+    return await meeting_crud.delete_meeting(meeting_id, user_id)
+
+async def get_meeting_stats(user_id: str) -> Dict[str, Any]:
+    return await meeting_crud.get_meeting_stats(user_id)

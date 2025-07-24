@@ -14,10 +14,10 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 class AuthService:
     def __init__(self):
-        self.secret_key = settings.jwt_secret
-        self.algorithm = settings.jwt_algorithm
-        self.access_token_expire_minutes = settings.jwt_access_token_expire_minutes
-        self.refresh_token_expire_days = settings.jwt_refresh_token_expire_days
+        self.secret_key = settings.JWT_SECRET_KEY
+        self.algorithm = settings.JWT_ALGORITHM
+        self.access_token_expire_minutes = settings.ACCESS_TOKEN_EXPIRE_MINUTES
+        self.refresh_token_expire_days = settings.REFRESH_TOKEN_EXPIRE_DAYS
     
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
         """Verify a plain password against its hash"""

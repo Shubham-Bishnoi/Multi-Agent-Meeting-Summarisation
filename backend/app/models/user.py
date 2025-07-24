@@ -44,11 +44,11 @@ class User(UserBase):
     subscription_plan: str = Field(default="free")  # free, pro, enterprise
     api_usage: Dict[str, Any] = Field(default_factory=dict)
 
-    class Config:
-        allow_population_by_field_name = True
-        arbitrary_types_allowed = True
-        json_encoders = {ObjectId: str, datetime: str}
-        schema_extra = {
+    model_config = {
+        "populate_by_name": True,
+        "arbitrary_types_allowed": True,
+        "json_encoders": {ObjectId: str, datetime: str},
+        "json_schema_extra": {
             "example": {
                 "email": "john.doe@company.com",
                 "full_name": "John Doe",
@@ -58,6 +58,7 @@ class User(UserBase):
                 "timezone": "America/New_York"
             }
         }
+    }
 
 class UserResponse(BaseModel):
     id: str

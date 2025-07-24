@@ -51,9 +51,10 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = True
+        extra = "allow"
 
 # Create settings instance
 settings = Settings()
 
 # Ensure upload directory exists
-os.makedirs(settings.upload_dir, exist_ok=True)
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)

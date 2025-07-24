@@ -43,11 +43,11 @@ class Summary(SummaryBase):
     error_message: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
-    class Config:
-        allow_population_by_field_name = True
-        arbitrary_types_allowed = True
-        json_encoders = {ObjectId: str, datetime: str}
-        schema_extra = {
+    model_config = {
+        "populate_by_name": True,
+        "arbitrary_types_allowed": True,
+        "json_encoders": {ObjectId: str, datetime: str},
+        "json_schema_extra": {
             "example": {
                 "summary_type": "full",
                 "content": "This meeting focused on the Q1 product roadmap...",
@@ -67,6 +67,7 @@ class Summary(SummaryBase):
                 "topics_discussed": ["roadmap", "hiring", "budget", "timeline"]
             }
         }
+    }
 
 class SummaryResponse(BaseModel):
     id: str

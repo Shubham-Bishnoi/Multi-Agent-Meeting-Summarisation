@@ -1,6 +1,6 @@
 from typing import List, Dict, Any, Optional
 from llama_index.core import Document, Settings
-from llama_index.core.node_parser import SlidingWindowNodeParser
+from llama_index.core.node_parser import SentenceSplitter
 from llama_index.llms.openai import OpenAI
 from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.core.llms import ChatMessage, MessageRole
@@ -20,23 +20,21 @@ class MeetingSummarizer:
         self.executor = ThreadPoolExecutor(max_workers=2)
         
         # Configure LlamaIndex settings
-        if settings.openai_api_key:
+        if settings.OPENAI_API_KEY:
             Settings.llm = OpenAI(
                 model="gpt-3.5-turbo",
-                api_key=settings.openai_api_key,
+                api_key=settings.OPENAI_API_KEY,
                 temperature=0.1
             )
             Settings.embed_model = OpenAIEmbedding(
                 model="text-embedding-ada-002",
-                api_key=settings.openai_api_key
+                api_key=settings.OPENAI_API_KEY
             )
         
         # Initialize node parser for chunking
-        self.node_parser = SlidingWindowNodeParser(
-            chunk_size=settings.chunk_size,
-            chunk_overlap=settings.chunk_overlap,
-            include_metadata=True,
-            include_prev_next_rel=True
+        self.node_parser = SentenceSplitter(
+            chunk_size=settings.CHUNK_SIZE,
+            chunk_overlap=settings.CHUNK_OVERLAP
         )
     
     def _extract_speakers_from_transcript(self, transcript: str) -> List[str]:
@@ -389,6 +387,61 @@ class MeetingSummarizer:
             'negative': sentiment_counts['negative'] / total,
             'neutral': sentiment_counts['neutral'] / total
         }
+    
+    async def generate_summary(
+        self,
+        transcript: str,
+        meeting_title: str = "",
+        participants: List[str] = None,
+        summary_type: str = "comprehensive",
+        chunk_size: int = 1000,
+        chunk_overlap: int = 200
+    ) -> Dict[str, Any]:
+        """Main method to generate summary from transcript"""
+        try:
+            start_time = time.time()
+            
+            # Create chunks and summaries
+            chunks = await self.create_chunks_and_summaries(
+                transcript=transcript,
+                meeting_context=f"Meeting: {meeting_title}"
+            )
+            
+            # Generate full summary
+            summary_result = await self.generate_full_summary(
+                chunks=chunks,
+                meeting_title=meeting_title,
+                summary_type=summary_type
+            )
+            
+            processing_time = time.time() - start_time
+            
+            # Format response to match expected structure
+            return {
+                'summary': summary_result['content'],
+                'chunks': [{
+                    'id': chunk.chunk_id,
+                    'text': chunk.text,
+                    'summary': chunk.summary,
+                    'key_points': chunk.key_points,
+                    'speakers': chunk.speakers,
+                    'topics': chunk.topics,
+                    'sentiment': chunk.sentiment,
+                    'importance_score': chunk.importance_score
+                } for chunk in chunks],
+                'key_points': summary_result['key_points'],
+                'decisions_made': summary_result['decisions_made'],
+                'next_steps': summary_result['next_steps'],
+                'participants_summary': summary_result['participants_summary'],
+                'topics_discussed': summary_result['topics_discussed'],
+                'sentiment_analysis': summary_result['sentiment_analysis'],
+                'processing_time': processing_time,
+                'model_used': 'gpt-3.5-turbo'
+            }
+            
+        except Exception as e:
+            logger.error(f"Error in generate_summary: {e}")
+            raise
 
 # Create global instance
 summarizer = MeetingSummarizer()

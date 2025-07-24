@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Link } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { 
   VideoIcon, 
   MailIcon, 
@@ -8,10 +11,36 @@ import {
   CalendarIcon,
   SearchIcon,
   PlayIcon,
-  ChevronDownIcon
+  ChevronDownIcon,
+  MicIcon,
+  FileTextIcon,
+  CheckCircleIcon,
+  ArrowRightIcon,
+  StarIcon,
+  UsersIcon,
+  ClockIcon,
+  TrendingUpIcon,
+  ShieldCheckIcon,
+  ZapIcon,
+  BrainIcon,
+  TargetIcon
 } from "lucide-react";
 
 const Index = () => {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+
+  const handleGetStarted = () => {
+    navigate("/login");
+  };
+
+  const handleEmailSignup = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (email) {
+      navigate("/login", { state: { email } });
+    }
+  };
+
   const integrations = [
     { name: "Apple", icon: "🍎" },
     { name: "Google Meet", icon: "📹" },
@@ -24,6 +53,57 @@ const Index = () => {
     { name: "Salesforce", icon: "☁️" },
     { name: "Azure", icon: "🔷" },
     { name: "Confluence", icon: "📄" },
+  ];
+
+  const features = [
+    {
+      icon: <MicIcon className="w-8 h-8 text-primary" />,
+      title: "AI Meeting Transcription",
+      description: "Automatically transcribe meetings with industry-leading accuracy using OpenAI Whisper technology."
+    },
+    {
+      icon: <FileTextIcon className="w-8 h-8 text-primary" />,
+      title: "Intelligent Summaries",
+      description: "Generate executive summaries, bullet points, and action items with advanced AI understanding."
+    },
+    {
+      icon: <CheckCircleIcon className="w-8 h-8 text-primary" />,
+      title: "Smart Task Extraction",
+      description: "Automatically identify and assign action items with due dates and priority levels."
+    },
+    {
+      icon: <SearchIcon className="w-8 h-8 text-primary" />,
+      title: "Search Copilot",
+      description: "Ask questions about your meetings and get instant answers with source citations."
+    }
+  ];
+
+  const stats = [
+    { number: "10M+", label: "Minutes Transcribed" },
+    { number: "50K+", label: "Meetings Processed" },
+    { number: "99.9%", label: "Uptime" },
+    { number: "<2s", label: "Response Time" }
+  ];
+
+  const testimonials = [
+    {
+      quote: "InsightCopilot has transformed how our team handles meetings. We never miss action items anymore.",
+      author: "Sarah Chen",
+      role: "Product Manager",
+      company: "TechCorp"
+    },
+    {
+      quote: "The AI summaries are incredibly accurate. It's like having a personal assistant in every meeting.",
+      author: "Michael Rodriguez",
+      role: "Engineering Lead",
+      company: "StartupXYZ"
+    },
+    {
+      quote: "Search Copilot helps us find decisions from months ago in seconds. Game changer for our workflow.",
+      author: "Emily Johnson",
+      role: "Operations Director",
+      company: "Enterprise Inc"
+    }
   ];
 
   return (
@@ -104,8 +184,8 @@ const Index = () => {
             </div>
 
             <div className="space-y-4">
-              <Button size="lg" className="text-lg px-8 py-6" asChild>
-                <Link to="/login">Get Started for Free</Link>
+              <Button size="lg" className="text-lg px-8 py-6" onClick={handleGetStarted}>
+                Get Started for Free
               </Button>
               <p className="text-sm text-muted-foreground">
                 Get 5 free meetings per month - no install, no credit card!
@@ -169,23 +249,293 @@ const Index = () => {
       </section>
 
       {/* Integrations Section */}
-      <section className="container mx-auto px-4 py-16">
-        <div className="text-center mb-12">
-          <h3 className="text-lg font-medium text-muted-foreground mb-8">Works with:</h3>
+      <section className="py-20 bg-muted/30">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-foreground mb-4">
+              Works with:
+            </h2>
+          </div>
+          <div className="flex flex-wrap justify-center items-center gap-8 mb-8">
+            {/* First row of integrations */}
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-red-500 rounded-sm flex items-center justify-center text-white text-xs">🍎</span>
+              Apple
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-gray-600 rounded-sm flex items-center justify-center text-white text-xs">📹</span>
+              Google Meet
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-blue-500 rounded-sm flex items-center justify-center text-white text-xs">Z</span>
+              Zoom
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-blue-600 rounded-sm flex items-center justify-center text-white text-xs">📊</span>
+              Microsoft Teams
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-red-600 rounded-sm flex items-center justify-center text-white text-xs">📧</span>
+              Gmail
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-red-500 rounded-sm flex items-center justify-center text-white text-xs">📮</span>
+              Outlook
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-green-600 rounded-sm flex items-center justify-center text-white text-xs">📈</span>
+              PowerPoint
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-orange-500 rounded-sm flex items-center justify-center text-white text-xs">🎯</span>
+              HubSpot
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-blue-400 rounded-sm flex items-center justify-center text-white text-xs">☁️</span>
+              Salesforce
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-blue-700 rounded-sm flex items-center justify-center text-white text-xs">⚡</span>
+              Azure
+            </div>
+          </div>
           <div className="flex flex-wrap justify-center items-center gap-8">
-            {integrations.map((integration, index) => (
-              <div key={index} className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors">
-                <span className="text-2xl">{integration.icon}</span>
-                <span className="font-medium">{integration.name}</span>
-              </div>
-            ))}
-            <div className="flex items-center space-x-2 text-muted-foreground">
-              <span className="text-lg">+</span>
-              <span className="font-medium">More</span>
+            {/* Second row of integrations */}
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="w-6 h-6 bg-blue-600 rounded-sm flex items-center justify-center text-white text-xs">📝</span>
+              Confluence
+            </div>
+            <div className="flex items-center gap-2 text-lg font-medium text-muted-foreground">
+              <span className="text-sm">+ More</span>
             </div>
           </div>
         </div>
       </section>
+
+      {/* How It Works Section */}
+      <section className="bg-muted/30 py-24">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold mb-4">Turn Conversations into Action with AI</h2>
+            <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
+              From meeting recaps to Search Copilot, uncover the insights you need—when you need them.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <Card className="text-center">
+              <CardHeader>
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <MicIcon className="w-8 h-8 text-primary" />
+                </div>
+                <CardTitle>Capture & Summarize</CardTitle>
+                <CardDescription>
+                  Auto-generated recaps, action items, and highlights
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Works with Google Meet, Zoom, and Teams
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="text-center">
+              <CardHeader>
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <SearchIcon className="w-8 h-8 text-primary" />
+                </div>
+                <CardTitle>Find Answers Instantly</CardTitle>
+                <CardDescription>
+                  Search smarter—find insights across meetings, emails, and chats in seconds
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  AI-powered search with citations
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="text-center">
+              <CardHeader>
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <UsersIcon className="w-8 h-8 text-primary" />
+                </div>
+                <CardTitle>Keep Everyone in the Loop</CardTitle>
+                <CardDescription>
+                  Break down silos by sharing knowledge across teams
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Seamlessly share summaries and decisions
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-24">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold mb-4">Powerful AI Features</h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Everything you need to transform your meetings into actionable insights
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {features.map((feature, index) => (
+              <Card key={index} className="text-center hover:shadow-lg transition-shadow">
+                <CardHeader>
+                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    {feature.icon}
+                  </div>
+                  <CardTitle className="text-lg">{feature.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">{feature.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="bg-primary text-primary-foreground py-16">
+        <div className="container mx-auto px-4">
+          <div className="grid md:grid-cols-4 gap-8 text-center">
+            {stats.map((stat, index) => (
+              <div key={index}>
+                <div className="text-4xl font-bold mb-2">{stat.number}</div>
+                <div className="text-primary-foreground/80">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials Section */}
+      <section className="py-24">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold mb-4">Loved by Teams Worldwide</h2>
+            <p className="text-xl text-muted-foreground">
+              See how InsightCopilot is transforming the way teams work
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {testimonials.map((testimonial, index) => (
+              <Card key={index} className="">
+                <CardContent className="pt-6">
+                  <div className="flex mb-4">
+                    {[...Array(5)].map((_, i) => (
+                      <StarIcon key={i} className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+                    ))}
+                  </div>
+                  <blockquote className="text-lg mb-4">
+                    "{testimonial.quote}"
+                  </blockquote>
+                  <div className="text-sm">
+                    <div className="font-semibold">{testimonial.author}</div>
+                    <div className="text-muted-foreground">
+                      {testimonial.role} at {testimonial.company}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="bg-muted/30 py-24">
+        <div className="container mx-auto px-4 text-center">
+          <h2 className="text-4xl font-bold mb-4">Ready to Transform Your Meetings?</h2>
+          <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+            Join thousands of teams already using InsightCopilot to make their meetings more productive
+          </p>
+          
+          <div className="max-w-md mx-auto mb-8">
+            <form onSubmit={handleEmailSignup} className="flex gap-4">
+              <Input
+                type="email"
+                placeholder="Enter your work email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="flex-1"
+              />
+              <Button type="submit" size="lg">
+                Get Started
+                <ArrowRightIcon className="w-4 h-4 ml-2" />
+              </Button>
+            </form>
+          </div>
+          
+          <p className="text-sm text-muted-foreground">
+            Free forever for up to 5 meetings per month • No credit card required
+          </p>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-background border-t py-12">
+        <div className="container mx-auto px-4">
+          <div className="grid md:grid-cols-4 gap-8">
+            <div>
+              <div className="flex items-center space-x-2 mb-4">
+                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                  <span className="text-primary-foreground font-bold text-sm">IC</span>
+                </div>
+                <span className="text-xl font-bold">InsightCopilot</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                AI-powered meeting intelligence for modern teams
+              </p>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-4">Product</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><Link to="/" className="hover:text-foreground">Features</Link></li>
+                <li><Link to="/" className="hover:text-foreground">Integrations</Link></li>
+                <li><Link to="/" className="hover:text-foreground">Security</Link></li>
+                <li><Link to="/" className="hover:text-foreground">API</Link></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-4">Company</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><Link to="/about" className="hover:text-foreground">About</Link></li>
+                <li><Link to="/" className="hover:text-foreground">Blog</Link></li>
+                <li><Link to="/" className="hover:text-foreground">Careers</Link></li>
+                <li><Link to="/support" className="hover:text-foreground">Contact</Link></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-4">Support</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><Link to="/" className="hover:text-foreground">Help Center</Link></li>
+                <li><Link to="/" className="hover:text-foreground">Documentation</Link></li>
+                <li><Link to="/" className="hover:text-foreground">Status</Link></li>
+                <li><Link to="/support" className="hover:text-foreground">Support</Link></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
+            <p>&copy; 2024 InsightCopilot. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };

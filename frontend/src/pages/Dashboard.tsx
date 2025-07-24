@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Clock, FileText, TrendingUp, Plus, Filter } from 'lucide-react';
+import { Calendar, Clock, FileText, TrendingUp, Plus, Filter, Upload } from 'lucide-react';
 import { StatsCard } from '@/components/ui/stats-card';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,72 +12,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useAuth } from '@/contexts/AuthContext';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useNavigate } from 'react-router-dom';
 
-const statsData = [
-  {
-    title: 'Meetings Today',
-    value: 8,
-    change: { value: 12, trend: 'up' as const },
-    icon: Calendar,
-  },
-  {
-    title: 'Pending Actions',
-    value: 23,
-    change: { value: 8, trend: 'down' as const },
-    icon: Clock,
-  },
-  {
-    title: 'Summaries Generated',
-    value: 156,
-    change: { value: 15, trend: 'up' as const },
-    icon: FileText,
-  },
-  {
-    title: 'Avg Meeting Length',
-    value: '34m',
-    change: { value: 5, trend: 'down' as const },
-    icon: TrendingUp,
-  },
-];
-
-const recentMeetings = [
-  {
-    id: 1,
-    title: 'Team Standup',
-    date: '2024-01-15',
-    duration: '30m',
-    status: 'completed',
-    participants: 8,
-    summary: 'Available',
-  },
-  {
-    id: 2,
-    title: 'Product Review',
-    date: '2024-01-15',
-    duration: '45m',
-    status: 'live',
-    participants: 12,
-    summary: 'In Progress',
-  },
-  {
-    id: 3,
-    title: 'Client Presentation',
-    date: '2024-01-14',
-    duration: '60m',
-    status: 'completed',
-    participants: 6,
-    summary: 'Available',
-  },
-  {
-    id: 4,
-    title: 'Sprint Planning',
-    date: '2024-01-14',
-    duration: '90m',
-    status: 'completed',
-    participants: 10,
-    summary: 'Available',
-  },
-];
+// Static data removed - now using dynamic data from API
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -93,12 +33,75 @@ const getStatusBadge = (status: string) => {
 };
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  
+  // Fetch meetings data
+  const { data: meetings = [], isLoading: meetingsLoading } = useQuery({
+    queryKey: ['meetings'],
+    queryFn: api.meetings.getAll,
+  });
+  
+  // Fetch tasks data
+  const { data: tasks = [], isLoading: tasksLoading } = useQuery({
+    queryKey: ['tasks'],
+    queryFn: api.tasks.getAll,
+  });
+  
+  // Calculate stats from real data
+  const todayMeetings = meetings.filter(meeting => {
+    const today = new Date().toDateString();
+    return new Date(meeting.created_at).toDateString() === today;
+  }).length;
+  
+  const pendingTasks = tasks.filter(task => task.status === 'pending').length;
+  const completedMeetings = meetings.filter(meeting => meeting.status === 'completed').length;
+  
+  const statsData = [
+    {
+      title: 'Meetings Today',
+      value: todayMeetings,
+      change: { value: 12, trend: 'up' as const },
+      icon: Calendar,
+    },
+    {
+      title: 'Pending Tasks',
+      value: pendingTasks,
+      change: { value: 8, trend: 'down' as const },
+      icon: Clock,
+    },
+    {
+      title: 'Total Meetings',
+      value: meetings.length,
+      change: { value: 15, trend: 'up' as const },
+      icon: FileText,
+    },
+    {
+      title: 'Completed',
+      value: completedMeetings,
+      change: { value: 5, trend: 'up' as const },
+      icon: TrendingUp,
+    },
+  ];
+  
+  const recentMeetings = meetings.slice(0, 4).map(meeting => ({
+    id: meeting.id,
+    title: meeting.title,
+    date: new Date(meeting.created_at).toLocaleDateString(),
+    duration: '30m', // Default duration
+    status: meeting.status,
+    participants: 1, // Default participants
+    summary: meeting.summary_id ? 'Available' : 'Pending',
+  }));
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Welcome back, John!</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            Welcome back, {user?.full_name?.split(' ')[0] || 'User'}!
+          </h1>
           <p className="text-muted-foreground mt-1">
             Here's what's happening with your meetings today.
           </p>
@@ -108,9 +111,9 @@ export default function Dashboard() {
             <Filter className="h-4 w-4" />
             Filter
           </Button>
-          <Button className="gap-2">
-            <Plus className="h-4 w-4" />
-            Schedule Meeting
+          <Button onClick={() => navigate('/meetings')} className="gap-2">
+            <Upload className="h-4 w-4" />
+            Upload Meeting
           </Button>
         </div>
       </div>
@@ -158,17 +161,17 @@ export default function Dashboard() {
             <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Button className="w-full justify-start gap-3" variant="outline">
+            <Button onClick={() => navigate('/meetings')} className="w-full justify-start gap-3" variant="outline">
+              <Upload className="h-4 w-4" />
+              Upload Meeting
+            </Button>
+            <Button onClick={() => navigate('/live')} className="w-full justify-start gap-3" variant="outline">
               <Calendar className="h-4 w-4" />
-              Schedule Meeting
+              Start Live Meeting
             </Button>
-            <Button className="w-full justify-start gap-3" variant="outline">
-              <FileText className="h-4 w-4" />
-              Upload Audio
-            </Button>
-            <Button className="w-full justify-start gap-3" variant="outline">
+            <Button onClick={() => navigate('/tasks')} className="w-full justify-start gap-3" variant="outline">
               <Clock className="h-4 w-4" />
-              View Pending Tasks
+              View All Tasks
             </Button>
             <div className="pt-3 border-t border-border">
               <p className="text-sm font-medium text-foreground mb-2">Today's Schedule</p>

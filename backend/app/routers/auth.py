@@ -9,11 +9,7 @@ from app.models.user import (
     UserResponse, UserPasswordUpdate, GoogleOAuthUser
 )
 from app.services.auth_service import auth_service
-from app.db.crud_users import (
-    create_user, authenticate_user, get_user_by_id, 
-    update_user_login, get_user_by_email, update_user_password,
-    create_oauth_user
-)
+from app.db.crud_users import user_crud
 from app.db.database import get_database
 
 logger = logging.getLogger(__name__)
@@ -32,9 +28,9 @@ async def get_current_user(
     try:
         token_data = auth_service.verify_token(credentials.credentials)
         db = get_database()
-        user = await get_user_by_id(db, token_data.user_id)
+        user = await user_crud.get_user_by_id(token_data.user_id)
         
-        if not user or not user.get("is_active", True):
+        if not user or not user.is_active:
             return None
         
         return user
@@ -60,7 +56,7 @@ async def require_auth(
     try:
         token_data = auth_service.verify_token(credentials.credentials)
         db = get_database()
-        user = await get_user_by_id(db, token_data.user_id)
+        user = await user_crud.get_user_by_id(token_data.user_id)
         
         if not user:
             raise HTTPException(
@@ -69,7 +65,7 @@ async def require_auth(
                 headers={"WWW-Authenticate": "Bearer"},
             )
         
-        if not user.get("is_active", True):
+        if not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Account is deactivated",
@@ -95,7 +91,7 @@ async def signup(user_data: UserCreate):
         db = get_database()
         
         # Check if user already exists
-        existing_user = await get_user_by_email(db, user_data.email)
+        existing_user = await user_crud.get_user_by_email(user_data.email)
         if existing_user:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -114,7 +110,7 @@ async def signup(user_data: UserCreate):
             )
         
         # Create user
-        user = await create_user(db, user_data)
+        user = await user_crud.create_user(user_data)
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -123,25 +119,25 @@ async def signup(user_data: UserCreate):
         
         # Generate tokens
         token_data = {
-            "sub": str(user["_id"]),
-            "email": user["email"],
+            "sub": str(user.id),
+            "email": user.email,
             "scopes": []
         }
         
         tokens = auth_service.create_token_pair(token_data)
         
         # Update login info
-        await update_user_login(db, str(user["_id"]))
+        await user_crud.update_login_info(str(user.id))
         
         # Create response
         user_response = UserResponse(
-            id=str(user["_id"]),
-            email=user["email"],
-            full_name=user["full_name"],
-            is_active=user["is_active"],
-            created_at=user["created_at"],
-            last_login=user.get("last_login"),
-            subscription_plan=user.get("subscription_plan", "free")
+            id=str(user.id),
+            email=user.email,
+            full_name=user.full_name,
+            is_active=user.is_active,
+            created_at=user.created_at,
+            last_login=user.last_login,
+            subscription_plan=user.subscription_plan or "free"
         )
         
         return UserLoginResponse(
@@ -167,7 +163,7 @@ async def login(user_credentials: UserLogin):
         db = get_database()
         
         # Authenticate user
-        user = await authenticate_user(db, user_credentials.email, user_credentials.password)
+        user = await user_crud.authenticate_user(user_credentials.email, user_credentials.password)
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -184,25 +180,25 @@ async def login(user_credentials: UserLogin):
         
         # Generate tokens
         token_data = {
-            "sub": str(user["_id"]),
-            "email": user["email"],
+            "sub": str(user.id),
+            "email": user.email,
             "scopes": []
         }
         
         tokens = auth_service.create_token_pair(token_data)
         
         # Update login info
-        await update_user_login(db, str(user["_id"]))
+        await user_crud.update_login_info(str(user.id))
         
         # Create response
         user_response = UserResponse(
-            id=str(user["_id"]),
-            email=user["email"],
-            full_name=user["full_name"],
-            is_active=user["is_active"],
-            created_at=user["created_at"],
-            last_login=user.get("last_login"),
-            subscription_plan=user.get("subscription_plan", "free")
+            id=str(user.id),
+            email=user.email,
+            full_name=user.full_name,
+            is_active=user.is_active,
+            created_at=user.created_at,
+            last_login=user.last_login,
+            subscription_plan=user.subscription_plan or "free"
         )
         
         return UserLoginResponse(
@@ -301,7 +297,7 @@ async def change_password(
             )
         
         # Update password
-        success = await update_user_password(db, str(current_user["_id"]), password_data.new_password)
+        success = await user_crud.update_password(str(current_user["_id"]), password_data.new_password)
         if not success:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

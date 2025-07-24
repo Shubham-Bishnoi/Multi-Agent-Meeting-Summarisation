@@ -14,7 +14,7 @@ database = Database()
 async def connect_to_mongo():
     """Create database connection"""
     try:
-        database.client = AsyncIOMotorClient(settings.mongo_uri)
+        database.client = AsyncIOMotorClient(settings.MONGO_URI)
         database.database = database.client.insightcopilot
         
         # Test the connection
