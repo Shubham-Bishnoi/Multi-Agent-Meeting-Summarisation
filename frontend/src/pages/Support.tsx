@@ -28,7 +28,7 @@ const Support = () => {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       id: "1",
-      content: "Hello! I'm your InsightCopilot support assistant. How can I help you today?",
+      content: "Hello! I'm your KPMG AI support assistant. How can I help you today?",
       isBot: true,
       timestamp: new Date()
     }
@@ -100,8 +100,8 @@ const Support = () => {
 
   const faqs = [
     {
-      question: "How does InsightCopilot integrate with my existing tools?",
-      answer: "InsightCopilot seamlessly integrates with 50+ popular tools including Zoom, Microsoft Teams, Google Meet, Slack, and more through our native integrations."
+      question: "How does KPMG AI integrate with my existing tools?",
+      answer: "KPMG AI seamlessly integrates with 50+ popular tools including Zoom, Microsoft Teams, Google Meet, Slack, and more through our native integrations."
     },
     {
       question: "Is my meeting data secure and private?",
@@ -125,9 +125,9 @@ const Support = () => {
           <nav className="flex items-center justify-between">
             <Link to="/" className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-sm">IC</span>
+                <span className="text-primary-foreground font-bold text-sm">KA</span>
               </div>
-              <span className="text-xl font-bold">InsightCopilot</span>
+              <span className="text-xl font-bold">KPMG AI</span>
             </Link>
             
             <div className="flex items-center space-x-4">

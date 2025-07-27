@@ -22,21 +22,16 @@ export default function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error('Please fill in all fields');
-      return;
-    }
     
+    // Bypass mode: Accept any input and redirect to dashboard
     setIsLoading(true);
-    try {
-      await login(email, password);
+    
+    // Simulate loading for better UX
+    setTimeout(() => {
       toast.success('Login successful!');
       navigate(from, { replace: true });
-    } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Login failed. Please try again.');
-    } finally {
       setIsLoading(false);
-    }
+    }, 500);
   };
 
   return (
@@ -47,7 +42,7 @@ export default function Login() {
           <div className="mx-auto w-16 h-16 bg-brand-gradient rounded-2xl flex items-center justify-center mb-4">
             <Mic className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground">InsightCopilot</h1>
+          <h1 className="text-3xl font-bold text-foreground">KPMG AI</h1>
           <p className="text-muted-foreground mt-2">
             Welcome back! Sign in to your account
           </p>
@@ -69,7 +64,6 @@ export default function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-11"
-                  required
                   disabled={isLoading}
                 />
               </div>
@@ -92,7 +86,6 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="h-11 pr-10"
-                    required
                     disabled={isLoading}
                   />
                   <Button

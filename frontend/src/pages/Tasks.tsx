@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Filter, Plus, MoreVertical, Clock, User, Calendar } from 'lucide-react';
+import { Search, Filter, Plus, MoreVertical, Calendar, User, AlertCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,59 +19,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { tasksAPI } from '@/lib/api';
+import { getStoredToken } from '@/lib/api';
 
-const tasks = [
-  {
-    id: 1,
-    task: 'Update API documentation',
-    meeting: 'Team Standup',
-    assignee: 'Mike Johnson',
-    dueDate: '2024-01-18',
-    status: 'pending',
-    priority: 'high',
-    description: 'Update the REST API documentation with new endpoints and authentication methods.',
-  },
-  {
-    id: 2,
-    task: 'Schedule client demo',
-    meeting: 'Product Review',
-    assignee: 'Sarah Wilson',
-    dueDate: '2024-01-20',
-    status: 'completed',
-    priority: 'medium',
-    description: 'Coordinate with the client to schedule a demo of the new features.',
-  },
-  {
-    id: 3,
-    task: 'Review Q4 budget allocation',
-    meeting: 'Financial Planning',
-    assignee: 'John Doe',
-    dueDate: '2024-01-22',
-    status: 'in-progress',
-    priority: 'high',
-    description: 'Analyze and review the budget allocation for Q4 projects.',
-  },
-  {
-    id: 4,
-    task: 'Prepare sprint retrospective',
-    meeting: 'Sprint Planning',
-    assignee: 'Emma Taylor',
-    dueDate: '2024-01-19',
-    status: 'pending',
-    priority: 'low',
-    description: 'Prepare materials and agenda for the upcoming sprint retrospective meeting.',
-  },
-  {
-    id: 5,
-    task: 'Design system component audit',
-    meeting: 'Design Review',
-    assignee: 'Lisa Davis',
-    dueDate: '2024-01-25',
-    status: 'pending',
-    priority: 'medium',
-    description: 'Conduct a comprehensive audit of all design system components.',
-  },
-];
+import { Task } from '@/lib/api';
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -103,11 +54,59 @@ export default function Tasks() {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [filterStatus, setFilterStatus] = React.useState('all');
   const [filterPriority, setFilterPriority] = React.useState('all');
+  const [tasks, setTasks] = React.useState<Task[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const fetchTasks = async () => {
+      try {
+        setLoading(true);
+        const token = getStoredToken() || 'mock-token';
+        const response = await tasksAPI.getTasks(token);
+         setTasks(response || []);
+      } catch (err) {
+        console.error('Error fetching tasks:', err);
+        setError('Failed to load tasks');
+        // Fallback to mock data if API fails
+        setTasks([
+          {
+            id: '1',
+            meeting_id: 'meeting-001',
+            title: 'Update API documentation',
+            description: 'Update the REST API documentation with new endpoints and authentication methods.',
+            assigned_to: 'Mike Johnson',
+            due_date: '2024-01-18',
+            status: 'pending',
+            priority: 'high',
+            created_at: '2024-01-15T10:00:00Z',
+            updated_at: '2024-01-15T10:00:00Z',
+          },
+          {
+            id: '2',
+            meeting_id: 'meeting-002',
+            title: 'Schedule client demo',
+            description: 'Coordinate with the client to schedule a demo of the new features.',
+            assigned_to: 'Sarah Wilson',
+            due_date: '2024-01-20',
+            status: 'completed',
+            priority: 'medium',
+            created_at: '2024-01-15T10:00:00Z',
+            updated_at: '2024-01-15T10:00:00Z',
+          }
+        ]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTasks();
+  }, []);
 
   const filteredTasks = tasks.filter(task => {
-    const matchesSearch = task.task.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         task.meeting.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         task.assignee.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (task.description && task.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                         task.assigned_to.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = filterStatus === 'all' || task.status === filterStatus;
     const matchesPriority = filterPriority === 'all' || task.priority === filterPriority;
     return matchesSearch && matchesStatus && matchesPriority;
@@ -116,10 +115,23 @@ export default function Tasks() {
   const taskStats = {
     total: tasks.length,
     completed: tasks.filter(t => t.status === 'completed').length,
-    inProgress: tasks.filter(t => t.status === 'in-progress').length,
+    inProgress: tasks.filter(t => t.status === 'in_progress').length,
     pending: tasks.filter(t => t.status === 'pending').length,
-    overdue: tasks.filter(t => new Date(t.dueDate) < new Date() && t.status !== 'completed').length,
+    overdue: tasks.filter(t => new Date(t.due_date) < new Date() && t.status !== 'completed').length,
   };
+
+  if (loading) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading tasks...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -191,7 +203,7 @@ export default function Tasks() {
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="in-progress">In Progress</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
               </SelectContent>
             </Select>
@@ -225,7 +237,7 @@ export default function Tasks() {
                   {/* Task Header */}
                   <div className="flex items-start justify-between">
                     <div className="space-y-1">
-                      <h3 className="font-semibold text-foreground">{task.task}</h3>
+                      <h3 className="font-semibold text-foreground">{task.title}</h3>
                       <p className="text-sm text-muted-foreground">{task.description}</p>
                     </div>
                     <DropdownMenu>
@@ -250,22 +262,22 @@ export default function Tasks() {
                       <Avatar className="h-6 w-6">
                         <AvatarImage src="/api/placeholder/24/24" />
                         <AvatarFallback className="text-xs">
-                          {task.assignee.split(' ').map(n => n[0]).join('')}
+                          {task.assigned_to ? task.assigned_to.split(' ').map(n => n[0]).join('') : 'U'}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="text-muted-foreground">{task.assignee}</span>
+                      <span className="text-muted-foreground">{task.assigned_to || 'Unassigned'}</span>
                     </div>
                     
                     <div className="flex items-center space-x-1">
                       <Calendar className="h-4 w-4 text-muted-foreground" />
                       <span className="text-muted-foreground">
-                        Due: {new Date(task.dueDate).toLocaleDateString()}
+                        Due: {task.due_date ? new Date(task.due_date).toLocaleDateString() : 'No due date'}
                       </span>
                     </div>
 
                     <div className="flex items-center space-x-1">
                       <Clock className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">From: {task.meeting}</span>
+                      <span className="text-muted-foreground">From: {task.meeting_id}</span>
                     </div>
                   </div>
 

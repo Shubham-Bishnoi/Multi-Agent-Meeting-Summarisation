@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import status
 from typing import Optional, List
 from datetime import date
 import logging
@@ -49,7 +50,7 @@ async def extract_tasks(
         # Check if tasks already extracted
         if meeting.get("task_extraction_status") == "completed":
             # Return existing tasks
-            existing_tasks, _ = await get_tasks_by_meeting(db, meeting_id, skip=0, limit=100)
+            existing_tasks, _ = await get_tasks_by_meeting(db, meeting_id, str(current_user["_id"]), skip=0, limit=100)
             
             task_responses = []
             for task in existing_tasks:
@@ -195,11 +196,17 @@ async def list_tasks(
         
         # Get tasks
         tasks, total = await get_tasks_by_user(
-            db, 
+            db,
             str(current_user["_id"]), 
             skip=skip, 
             limit=limit, 
-            filters=filters
+            status=filters.get("status"),
+            assignee=filters.get("assignee"),
+            priority=filters.get("priority"),
+            category=filters.get("category"),
+            meeting_id=filters.get("meeting_id"),
+            due_date_start=filters.get("due_date_from"),
+            due_date_end=filters.get("due_date_to")
         )
         
         # Convert to response format
@@ -258,7 +265,7 @@ async def get_meeting_tasks(
             )
         
         # Get tasks for meeting
-        tasks, total = await get_tasks_by_meeting(db, meeting_id, skip=skip, limit=limit)
+        tasks, total = await get_tasks_by_meeting(db, meeting_id, str(current_user["_id"]), skip=skip, limit=limit)
         
         # Convert to response format
         task_responses = []

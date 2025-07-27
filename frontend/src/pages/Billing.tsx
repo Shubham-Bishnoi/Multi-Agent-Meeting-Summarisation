@@ -24,7 +24,7 @@ const Billing = () => {
       name: "Free",
       price: "$0",
       period: "forever",
-      description: "Perfect for trying out InsightCopilot",
+      description: "Perfect for trying out KPMG AI",
       features: [
         "5 meeting transcriptions/month",
         "Basic summaries",

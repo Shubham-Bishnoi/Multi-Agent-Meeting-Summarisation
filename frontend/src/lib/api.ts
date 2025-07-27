@@ -1,25 +1,42 @@
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = 'http://localhost:8002/api';
 
 // Types
 export interface User {
   id: string;
   email: string;
   full_name: string;
+  company?: string;
+  role?: string;
+  department?: string;
+  timezone: string;
   is_active: boolean;
+  is_verified: boolean;
   created_at: string;
+  last_login?: string;
+  avatar_url?: string;
+  subscription_plan: string;
+  preferences: Record<string, any>;
 }
 
 export interface Meeting {
   id: string;
   title: string;
   description?: string;
-  audio_file_path?: string;
+  participants: string[];
+  tags: string[];
+  duration_minutes?: number;
+  meeting_type: string;
+  user_id: string;
   transcript?: string;
-  status: 'uploaded' | 'transcribing' | 'transcribed' | 'summarized' | 'completed';
-  duration?: number;
+  summary?: string;
+  audio_file_path?: string;
+  status: string;
   created_at: string;
   updated_at: string;
-  user_id: string;
+  transcription_status: string;
+  summary_status: string;
+  task_extraction_status: string;
+  metadata: Record<string, any>;
 }
 
 export interface Summary {
@@ -52,8 +69,9 @@ export interface Task {
 
 export interface AuthResponse {
   access_token: string;
-  refresh_token: string;
+  refresh_token?: string;
   token_type: string;
+  expires_in: number;
   user: User;
 }
 
@@ -63,16 +81,17 @@ export const authAPI = {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Type': 'application/json',
       },
-      body: new URLSearchParams({
-        username: email,
+      body: JSON.stringify({
+        email: email,
         password: password,
       }),
     });
     
     if (!response.ok) {
-      throw new Error('Login failed');
+      const errorData = await response.json().catch(() => ({ detail: 'Login failed' }));
+      throw new Error(errorData.detail || 'Login failed');
     }
     
     return response.json();
@@ -88,11 +107,17 @@ export const authAPI = {
         email,
         password,
         full_name: fullName,
+        company: 'Default Company',
+        role: 'User',
+        department: 'General',
+        timezone: 'UTC',
+        preferences: {}
       }),
     });
     
     if (!response.ok) {
-      throw new Error('Signup failed');
+      const errorData = await response.json().catch(() => ({ detail: 'Signup failed' }));
+      throw new Error(errorData.detail || errorData.message || 'Signup failed');
     }
     
     return response.json();
@@ -163,6 +188,30 @@ export const meetingsAPI = {
     
     if (!response.ok) {
       throw new Error('Failed to get meetings');
+    }
+    
+    return response.json();
+  },
+
+  async createMeeting(meetingData: {
+    title: string;
+    description?: string;
+    participants?: string[];
+    tags?: string[];
+    duration_minutes?: number;
+    meeting_type?: string;
+  }, token: string): Promise<Meeting> {
+    const response = await fetch(`${API_BASE_URL}/meetings/create`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(meetingData),
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to create meeting');
     }
     
     return response.json();
@@ -284,6 +333,134 @@ export const tasksAPI = {
     }
     
     return response.json();
+  },
+
+  async createTask(
+    meetingId: string,
+    title: string,
+    description: string,
+    assignedTo: string,
+    dueDate: string,
+    priority: 'low' | 'medium' | 'high',
+    token: string
+  ): Promise<Task> {
+    const response = await fetch(`${API_BASE_URL}/tasks/`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        meeting_id: meetingId,
+        title,
+        description,
+        assigned_to: assignedTo,
+        due_date: dueDate,
+        priority,
+        status: 'pending'
+      }),
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to create task');
+    }
+    
+    return response.json();
+  },
+};
+
+// Live Meeting API
+export const liveMeetingAPI = {
+  async startMeeting(
+    title: string,
+    participants: string[] = [],
+    description?: string,
+    token?: string
+  ): Promise<Meeting> {
+    const response = await fetch(`${API_BASE_URL}/live-meeting/meetings/start`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title,
+        participants,
+        description,
+        scheduled_time: new Date().toISOString(),
+      }),
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to start meeting');
+    }
+    
+    return response.json();
+  },
+
+  async endMeeting(meetingId: string, token: string): Promise<{ message: string }> {
+    const response = await fetch(`${API_BASE_URL}/live-meeting/meetings/${meetingId}/end`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to end meeting');
+    }
+    
+    return response.json();
+  },
+
+  async getLiveMeetingStatus(meetingId: string, token: string): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/live-meeting/meetings/${meetingId}/live-status`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to get live meeting status');
+    }
+    
+    return response.json();
+  },
+
+  async generateLiveSummary(
+    meetingId: string,
+    summaryType: 'executive' | 'bullet_points' | 'action_items',
+    token: string
+  ): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/live-meeting/meetings/${meetingId}/actions/summarize-now`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        summary_type: summaryType,
+      }),
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to generate live summary');
+    }
+    
+    return response.json();
+  },
+
+  // WebSocket connection for live transcript
+  connectToLiveTranscript(meetingId: string, token: string): WebSocket {
+    const wsUrl = `ws://localhost:8002/api/live-meeting/meetings/${meetingId}/live-transcript`;
+    const ws = new WebSocket(wsUrl);
+    
+    ws.onopen = () => {
+      // Send authentication token
+      ws.send(JSON.stringify({ type: 'auth', token }));
+    };
+    
+    return ws;
   },
 };
 

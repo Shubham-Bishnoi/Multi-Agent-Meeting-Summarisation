@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { api } from '@/lib/api';
+import { authAPI } from '@/lib/api';
 import { toast } from 'sonner';
 
 export default function Signup() {
@@ -26,38 +26,15 @@ export default function Signup() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.full_name || !formData.email || !formData.password || !formData.confirmPassword) {
-      toast.error('Please fill in all fields');
-      return;
-    }
-    
-    if (formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match');
-      return;
-    }
-    
-    if (formData.password.length < 6) {
-      toast.error('Password must be at least 6 characters long');
-      return;
-    }
-    
+    // Bypass mode: Accept any input and redirect to dashboard
     setIsLoading(true);
-    try {
-      await api.auth.signup({
-        full_name: formData.full_name,
-        email: formData.email,
-        password: formData.password
-      });
-      
-      // Auto-login after successful signup
-      await login(formData.email, formData.password);
+    
+    // Simulate loading for better UX
+    setTimeout(() => {
       toast.success('Account created successfully!');
       navigate('/dashboard');
-    } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Signup failed. Please try again.');
-    } finally {
       setIsLoading(false);
-    }
+    }, 500);
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -72,7 +49,7 @@ export default function Signup() {
           <div className="mx-auto w-16 h-16 bg-brand-gradient rounded-2xl flex items-center justify-center mb-4">
             <Mic className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground">InsightCopilot</h1>
+          <h1 className="text-3xl font-bold text-foreground">KPMG AI</h1>
           <p className="text-muted-foreground mt-2">
             Create your account to get started
           </p>
@@ -94,7 +71,6 @@ export default function Signup() {
                   value={formData.full_name}
                   onChange={(e) => handleInputChange('full_name', e.target.value)}
                   className="h-11"
-                  required
                   disabled={isLoading}
                 />
               </div>
@@ -108,13 +84,22 @@ export default function Signup() {
                   value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   className="h-11"
-                  required
                   disabled={isLoading}
                 />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
+                <div className="text-xs text-muted-foreground mb-2">
+                  Password must contain:
+                  <ul className="list-disc list-inside mt-1 space-y-0.5">
+                    <li>At least 8 characters</li>
+                    <li>One uppercase letter</li>
+                    <li>One lowercase letter</li>
+                    <li>One number</li>
+                    <li>One special character</li>
+                  </ul>
+                </div>
                 <div className="relative">
                   <Input
                     id="password"
@@ -123,7 +108,6 @@ export default function Signup() {
                     value={formData.password}
                     onChange={(e) => handleInputChange('password', e.target.value)}
                     className="h-11 pr-10"
-                    required
                     disabled={isLoading}
                   />
                   <Button
@@ -153,7 +137,6 @@ export default function Signup() {
                     value={formData.confirmPassword}
                     onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
                     className="h-11 pr-10"
-                    required
                     disabled={isLoading}
                   />
                   <Button

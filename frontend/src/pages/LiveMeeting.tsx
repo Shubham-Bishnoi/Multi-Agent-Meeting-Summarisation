@@ -14,6 +14,7 @@ import {
   Clock,
   CheckSquare2
 } from 'lucide-react';
+import { tasksAPI, liveMeetingAPI, getStoredToken, Task, Meeting } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -25,43 +26,153 @@ import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 
-const transcriptMessages = [
-  { id: 1, speaker: 'John Doe', time: '14:32:12', text: 'Good afternoon everyone, let\'s start with our quarterly review.', confidence: 0.95 },
-  { id: 2, speaker: 'Sarah Wilson', time: '14:32:25', text: 'Thanks John. I have the metrics ready to present.', confidence: 0.92 },
-  { id: 3, speaker: 'Mike Johnson', time: '14:32:40', text: 'Before we dive in, can we review last quarter\'s action items?', confidence: 0.88 },
-  { id: 4, speaker: 'John Doe', time: '14:33:05', text: 'Absolutely. Sarah, can you pull up the previous meeting summary?', confidence: 0.94 },
-  { id: 5, speaker: 'Sarah Wilson', time: '14:33:18', text: 'Sure, I have it here. We completed 8 out of 10 action items.', confidence: 0.91 },
-  { id: 6, speaker: 'Emma Taylor', time: '14:33:45', text: 'That\'s great progress. What were the two items we didn\'t complete?', confidence: 0.89 },
-];
+interface TranscriptMessage {
+  id: number;
+  speaker: string;
+  time: string;
+  text: string;
+  confidence: number;
+}
 
-const actionItems = [
-  { id: 1, task: 'Update API documentation', assignee: 'Mike Johnson', status: 'pending', priority: 'high' },
-  { id: 2, task: 'Schedule client demo', assignee: 'Sarah Wilson', status: 'completed', priority: 'medium' },
-  { id: 3, task: 'Review Q4 budget allocation', assignee: 'John Doe', status: 'pending', priority: 'high' },
-  { id: 4, task: 'Prepare sprint retrospective', assignee: 'Emma Taylor', status: 'in-progress', priority: 'low' },
-];
+interface ActionItem {
+  id: string;
+  task: string;
+  assignee: string;
+  status: string;
+  priority: string;
+}
 
-const meetingParticipants = [
-  { name: 'John Doe', role: 'Product Manager', status: 'speaking', avatar: '/api/placeholder/32/32' },
-  { name: 'Sarah Wilson', role: 'Designer', status: 'listening', avatar: '/api/placeholder/32/32' },
-  { name: 'Mike Johnson', role: 'Developer', status: 'listening', avatar: '/api/placeholder/32/32' },
-  { name: 'Emma Taylor', role: 'QA Engineer', status: 'listening', avatar: '/api/placeholder/32/32' },
-];
+interface Participant {
+  name: string;
+  role?: string;
+  status: 'speaking' | 'listening';
+  avatar?: string;
+}
 
 export default function LiveMeeting() {
-  const [isRecording, setIsRecording] = React.useState(true);
+  const [isRecording, setIsRecording] = React.useState(false);
   const [isMicOn, setIsMicOn] = React.useState(true);
   const [isVideoOn, setIsVideoOn] = React.useState(true);
   const [newActionItem, setNewActionItem] = React.useState('');
   const [newActionAssignee, setNewActionAssignee] = React.useState('');
   const [meetingDuration, setMeetingDuration] = React.useState(0);
+  const [currentMeeting, setCurrentMeeting] = React.useState<Meeting | null>(null);
+  const [meetingParticipants, setMeetingParticipants] = React.useState<Participant[]>([]);
+  const [transcriptMessages, setTranscriptMessages] = React.useState<TranscriptMessage[]>([]);
+  const [actionItems, setActionItems] = React.useState<ActionItem[]>([]);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [liveSummary, setLiveSummary] = React.useState<string[]>([]);
+  const [wsConnection, setWsConnection] = React.useState<WebSocket | null>(null);
 
   React.useEffect(() => {
-    const timer = setInterval(() => {
-      setMeetingDuration(prev => prev + 1);
-    }, 1000);
-    return () => clearInterval(timer);
+    let timer: NodeJS.Timeout;
+    if (isRecording && currentMeeting) {
+      timer = setInterval(() => {
+        setMeetingDuration(prev => prev + 1);
+      }, 1000);
+    }
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [isRecording, currentMeeting]);
+
+  // Initialize meeting on component mount
+  React.useEffect(() => {
+    const initializeMeeting = async () => {
+      const token = getStoredToken();
+      if (!token) return;
+
+      try {
+        setIsLoading(true);
+        // Start a new live meeting
+        const meeting = await liveMeetingAPI.startMeeting(
+          'Live Meeting Session',
+          [],
+          'Real-time meeting session',
+          token
+        );
+        setCurrentMeeting(meeting);
+        
+        // Initialize participants (you can extend this to get real participants)
+        setMeetingParticipants([
+          { name: 'You', status: 'speaking' },
+        ]);
+        
+        // Connect to WebSocket for live transcript
+        const ws = liveMeetingAPI.connectToLiveTranscript(meeting.id, token);
+        setWsConnection(ws);
+        
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          if (data.type === 'transcript') {
+            setTranscriptMessages(prev => [...prev, {
+              id: Date.now(),
+              speaker: data.speaker || 'Unknown',
+              time: new Date().toLocaleTimeString(),
+              text: data.text,
+              confidence: data.confidence || 0.9
+            }]);
+          } else if (data.type === 'summary_update') {
+            setLiveSummary(data.summary || []);
+          }
+        };
+        
+        ws.onerror = (error) => {
+          console.error('WebSocket error:', error);
+        };
+        
+      } catch (error) {
+        console.error('Failed to initialize meeting:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeMeeting();
+    
+    // Cleanup on unmount
+    return () => {
+      if (wsConnection) {
+        wsConnection.close();
+      }
+    };
   }, []);
+
+  const handleStartRecording = async () => {
+    if (!currentMeeting) return;
+    setIsRecording(true);
+  };
+
+  const handleStopRecording = async () => {
+    const token = getStoredToken();
+    if (!currentMeeting || !token) return;
+    
+    try {
+      setIsRecording(false);
+      await liveMeetingAPI.endMeeting(currentMeeting.id, token);
+      if (wsConnection) {
+        wsConnection.close();
+      }
+    } catch (error) {
+      console.error('Failed to end meeting:', error);
+    }
+  };
+
+  const handleGenerateLiveSummary = async () => {
+    const token = getStoredToken();
+    if (!currentMeeting || !token) return;
+    
+    try {
+      const summary = await liveMeetingAPI.generateLiveSummary(
+        currentMeeting.id,
+        'bullet_points',
+        token
+      );
+      setLiveSummary(summary.summary || []);
+    } catch (error) {
+      console.error('Failed to generate live summary:', error);
+    }
+  };
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -69,11 +180,44 @@ export default function LiveMeeting() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleAddActionItem = () => {
-    if (newActionItem.trim() && newActionAssignee.trim()) {
-      // Here you would typically add to your state management
-      setNewActionItem('');
-      setNewActionAssignee('');
+  const handleAddActionItem = async () => {
+    if (newActionItem.trim() && newActionAssignee.trim() && currentMeeting) {
+      try {
+        const token = getStoredToken();
+        if (!token) return;
+        
+        const newTask: ActionItem = {
+          id: Date.now().toString(),
+          task: newActionItem,
+          assignee: newActionAssignee,
+          status: 'pending',
+          priority: 'medium',
+        };
+        setActionItems(prev => [...prev, newTask]);
+        setNewActionItem('');
+        setNewActionAssignee('');
+        
+        // Create task via API using the real meeting ID
+        try {
+          const dueDate = new Date();
+          dueDate.setDate(dueDate.getDate() + 7); // Default to 7 days from now
+          
+          await tasksAPI.createTask(
+            currentMeeting.id,
+            newActionItem,
+            'Action item created during live meeting',
+            newActionAssignee,
+            dueDate.toISOString(),
+            'medium',
+            token
+          );
+        } catch (error) {
+          console.error('Failed to create task:', error);
+          // Task creation failed, but we keep the local action item
+        }
+      } catch (error) {
+        console.error('Error adding action item:', error);
+      }
     }
   };
 
@@ -86,9 +230,12 @@ export default function LiveMeeting() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-xl">Product Review Meeting</CardTitle>
+                <CardTitle className="text-xl">
+                  {currentMeeting?.title || 'Live Meeting Session'}
+                </CardTitle>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Started at 2:30 PM • Duration: {formatTime(meetingDuration)}
+                  {isRecording ? `Recording • Duration: ${formatTime(meetingDuration)}` : 
+                   currentMeeting ? 'Meeting ready to start' : 'Initializing meeting...'}
                 </p>
               </div>
               <div className="flex items-center space-x-3">
@@ -103,6 +250,7 @@ export default function LiveMeeting() {
                     variant={isMicOn ? "default" : "destructive"}
                     size="sm"
                     onClick={() => setIsMicOn(!isMicOn)}
+                    disabled={isLoading}
                   >
                     {isMicOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
                   </Button>
@@ -110,13 +258,15 @@ export default function LiveMeeting() {
                     variant={isVideoOn ? "default" : "destructive"}
                     size="sm"
                     onClick={() => setIsVideoOn(!isVideoOn)}
+                    disabled={isLoading}
                   >
                     {isVideoOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
                   </Button>
                   <Button
                     variant={isRecording ? "destructive" : "default"}
                     size="sm"
-                    onClick={() => setIsRecording(!isRecording)}
+                    onClick={isRecording ? handleStopRecording : handleStartRecording}
+                    disabled={isLoading || !currentMeeting}
                   >
                     {isRecording ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                   </Button>
@@ -167,33 +317,46 @@ export default function LiveMeeting() {
           <CardContent className="p-0">
             <ScrollArea className="h-96 px-6">
               <div className="space-y-4">
-                {transcriptMessages.map((message) => (
-                  <div key={message.id} className="flex space-x-3 py-2">
-                    <div className="flex-shrink-0">
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src="/api/placeholder/32/32" />
-                        <AvatarFallback className="text-xs">
-                          {message.speaker.split(' ').map(n => n[0]).join('')}
-                        </AvatarFallback>
-                      </Avatar>
-                    </div>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-medium text-sm">{message.speaker}</span>
-                        <span className="text-xs text-muted-foreground">{message.time}</span>
-                        <Badge 
-                          variant="secondary" 
-                          className="text-xs"
-                        >
-                          {Math.round(message.confidence * 100)}% confidence
-                        </Badge>
+                {transcriptMessages.length > 0 ? (
+                  transcriptMessages.map((message) => (
+                    <div key={message.id} className="flex space-x-3 py-2">
+                      <div className="flex-shrink-0">
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage src="/api/placeholder/32/32" />
+                          <AvatarFallback className="text-xs">
+                            {message.speaker.split(' ').map(n => n[0]).join('')}
+                          </AvatarFallback>
+                        </Avatar>
                       </div>
-                      <p className="text-sm text-foreground leading-relaxed">
-                        {message.text}
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-medium text-sm">{message.speaker}</span>
+                          <span className="text-xs text-muted-foreground">{message.time}</span>
+                          <Badge 
+                            variant="secondary" 
+                            className="text-xs"
+                          >
+                            {Math.round(message.confidence * 100)}% confidence
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-foreground leading-relaxed">
+                          {message.text}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex items-center justify-center h-64">
+                    <div className="text-center">
+                      <Mic className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+                      <p className="text-sm text-muted-foreground">
+                        {isRecording ? 'Listening for speech...' : 
+                         currentMeeting ? 'Start recording to see live transcript' : 
+                         'Initializing meeting...'}
                       </p>
                     </div>
                   </div>
-                ))}
+                )}
               </div>
             </ScrollArea>
           </CardContent>
@@ -201,11 +364,19 @@ export default function LiveMeeting() {
 
         {/* Quick Actions */}
         <div className="flex space-x-3">
-          <Button className="gap-2">
+          <Button 
+            className="gap-2" 
+            onClick={handleGenerateLiveSummary}
+            disabled={!currentMeeting || !isRecording}
+          >
             <Play className="h-4 w-4" />
-            Start Summarization
+            Generate Live Summary
           </Button>
-          <Button variant="outline" className="gap-2">
+          <Button 
+            variant="outline" 
+            className="gap-2"
+            disabled={!currentMeeting || !isRecording}
+          >
             <CheckSquare2 className="h-4 w-4" />
             Extract Tasks
           </Button>
@@ -254,16 +425,24 @@ export default function LiveMeeting() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              <div className="bg-brand-gradient-subtle p-3 rounded-lg">
-                <p className="text-sm font-medium mb-2">Key Topics Discussed:</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>• Q4 performance review</li>
-                  <li>• Action items from last quarter</li>
-                  <li>• Budget allocation discussion</li>
-                </ul>
-              </div>
+              {liveSummary.length > 0 ? (
+                <div className="bg-brand-gradient-subtle p-3 rounded-lg">
+                  <p className="text-sm font-medium mb-2">Key Topics Discussed:</p>
+                  <ul className="text-sm text-muted-foreground space-y-1">
+                    {liveSummary.map((item, index) => (
+                      <li key={index}>• {item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div className="bg-muted/50 p-3 rounded-lg text-center">
+                  <p className="text-sm text-muted-foreground">
+                    {isRecording ? 'Summary will be generated automatically...' : 'Start recording to generate live summary'}
+                  </p>
+                </div>
+              )}
               <div className="text-xs text-muted-foreground">
-                Summary updates every 2 minutes
+                {isRecording ? 'Summary updates automatically during recording' : 'Summary available during live recording'}
               </div>
             </div>
           </CardContent>

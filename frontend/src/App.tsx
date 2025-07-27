@@ -17,9 +17,15 @@ import Meetings from "./pages/Meetings";
 import LiveMeeting from "./pages/LiveMeeting";
 import Tasks from "./pages/Tasks";
 import Settings from "./pages/Settings";
+import Summaries from "./pages/Summaries";
+import Upload from "./pages/Upload";
 import Login from "./pages/Auth/Login";
 import Signup from "./pages/Auth/Signup";
 import NotFound from "./pages/NotFound";
+import Product from "./pages/Product";
+import Integrations from "./pages/Integrations";
+import SearchCopilot from "./pages/SearchCopilot";
+import Pricing from "./pages/Pricing";
 
 const queryClient = new QueryClient();
 
@@ -29,11 +35,20 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
+        <BrowserRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
+          }}
+        >
           <Routes>
             {/* Public routes */}
             <Route path="/" element={<Index />} />
             <Route path="/about" element={<About />} />
+            <Route path="/product" element={<Product />} />
+            <Route path="/integrations" element={<Integrations />} />
+            <Route path="/search-copilot" element={<SearchCopilot />} />
+            <Route path="/pricing" element={<Pricing />} />
             <Route path="/support" element={<Support />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
@@ -60,6 +75,16 @@ const App = () => (
               }
             />
             <Route
+              path="/live-meeting"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <LiveMeeting />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/live"
               element={
                 <ProtectedRoute>
@@ -75,6 +100,26 @@ const App = () => (
                 <ProtectedRoute>
                   <Layout>
                     <Tasks />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/summaries"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Summaries />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/upload"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Upload />
                   </Layout>
                 </ProtectedRoute>
               }

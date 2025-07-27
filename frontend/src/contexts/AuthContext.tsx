@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
-import { User } from '@/lib/api';
+import { authAPI, User, getStoredToken, setStoredTokens, clearStoredTokens } from '@/lib/api';
 
 interface AuthContextType {
   user: User | null;
@@ -22,44 +21,59 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Mock user for bypass mode
+  const mockUser: User = {
+    id: 'mock-user-id',
+    email: 'demo@example.com',
+    full_name: 'Demo User',
+    company: 'Demo Company',
+    role: 'User',
+    department: 'General',
+    timezone: 'UTC',
+    is_active: true,
+    is_verified: true,
+    created_at: new Date().toISOString(),
+    subscription_plan: 'free',
+    preferences: {}
+  };
+
+  const [user, setUser] = useState<User | null>(mockUser);
+  const [isLoading, setIsLoading] = useState(false); // No loading needed in bypass mode
 
   const refreshAuth = async () => {
-    try {
-      const token = api.auth.getAccessToken();
-      if (token) {
-        const currentUser = await api.auth.getCurrentUser();
-        setUser(currentUser);
-      }
-    } catch (error) {
-      console.error('Auth refresh failed:', error);
-      api.auth.clearTokens();
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
+    // Bypass: Always set mock user
+    setUser(mockUser);
+    setIsLoading(false);
   };
 
   const login = async (email: string, password: string) => {
-    const response = await api.auth.login({ email, password });
-    api.auth.setTokens(response.access_token, response.refresh_token);
-    await refreshAuth();
+    // Bypass: Accept any credentials and set mock user
+    setUser(mockUser);
   };
 
   const logout = () => {
-    api.auth.clearTokens();
+    // Bypass: Keep user logged in, but can still clear if needed
     setUser(null);
   };
 
   useEffect(() => {
-    refreshAuth();
+    // Bypass: Immediately set mock user and create a mock token
+    setUser(mockUser);
+    setIsLoading(false);
+    
+    // Set a mock token for API calls if none exists
+    const existingToken = getStoredToken();
+    if (!existingToken) {
+      // Create a mock JWT-like token for development
+      const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJtb2NrLXVzZXItaWQiLCJlbWFpbCI6ImRlbW9AZXhhbXBsZS5jb20iLCJleHAiOjk5OTk5OTk5OTl9.mock-signature';
+      setStoredTokens(mockToken, 'mock-refresh-token');
+    }
   }, []);
 
   const value = {
     user,
     isLoading,
-    isAuthenticated: !!user,
+    isAuthenticated: true, // Always authenticated in bypass mode
     login,
     logout,
     refreshAuth,

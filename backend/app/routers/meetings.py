@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+from fastapi import status
 from typing import Optional, List
 from datetime import datetime, date
 import os
@@ -13,7 +14,7 @@ from app.models.user import UserResponse
 from app.services.whisper_transcriber import whisper_service
 from app.db.crud_meetings import meeting_crud
 from app.db.database import get_database
-from app.routers.auth import require_auth
+from app.routers.auth import require_auth, get_current_user
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -116,13 +117,17 @@ async def upload_meeting(
             title=meeting.title,
             description=meeting.description,
             participants=meeting.participants,
-            status=meeting.status,
+            tags=meeting.tags,
+            duration_minutes=meeting.duration_minutes,
+            meeting_type=meeting.meeting_type,
+            user_id=meeting.user_id,
             transcript=meeting.transcript or "",
-            audio_duration=meeting.audio_duration or 0.0,
-            audio_file_size=meeting.audio_file_size or 0,
-            transcription_status=meeting.transcription_status or "pending",
-            summary_status=meeting.summary_status or "pending",
-            task_extraction_status=meeting.task_extraction_status or "pending",
+            summary=meeting.summary,
+            status=meeting.status,
+            transcription_status=meeting.transcription_status,
+            summary_status=meeting.summary_status,
+            task_extraction_status=meeting.task_extraction_status,
+            metadata=meeting.metadata,
             created_at=meeting.created_at,
             updated_at=meeting.updated_at
         )
@@ -140,6 +145,53 @@ async def upload_meeting(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Error uploading meeting file"
+        )
+
+@router.post("/create", response_model=MeetingResponse)
+async def create_meeting(
+    meeting_data: MeetingCreate,
+    current_user: dict = Depends(require_auth)
+):
+    """Create a new meeting without file upload (for scheduling or manual entry)"""
+    try:
+        db = get_database()
+        
+        # Create meeting record
+        meeting = await meeting_crud.create_meeting(meeting_data, str(current_user["_id"]))
+        if not meeting:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to create meeting record"
+            )
+        
+        # Return meeting response
+        return MeetingResponse(
+            id=str(meeting.id),
+            title=meeting.title,
+            description=meeting.description,
+            participants=meeting.participants,
+            tags=meeting.tags,
+            duration_minutes=meeting.duration_minutes,
+            meeting_type=meeting.meeting_type,
+            user_id=str(meeting.user_id),
+            transcript=meeting.transcript or "",
+            summary=meeting.summary or "",
+            status=meeting.status,
+            transcription_status=meeting.transcription_status,
+            summary_status=meeting.summary_status,
+            task_extraction_status=meeting.task_extraction_status,
+            metadata=meeting.metadata,
+            created_at=meeting.created_at,
+            updated_at=meeting.updated_at
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error creating meeting: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error creating meeting"
         )
 
 @router.post("/{meeting_id}/transcribe")
@@ -259,7 +311,10 @@ async def list_meetings(
             str(current_user["_id"]), 
             skip=skip, 
             limit=limit, 
-            filters=filters
+            status=filters.get("status"),
+            search=filters.get("search"),
+            start_date=filters.get("start_date"),
+            end_date=filters.get("end_date")
         )
         
         # Convert to response format
@@ -270,13 +325,17 @@ async def list_meetings(
                 title=meeting.title,
                 description=meeting.description,
                 participants=meeting.participants,
-                status=meeting.status,
+                tags=meeting.tags,
+                duration_minutes=meeting.duration_minutes,
+                meeting_type=meeting.meeting_type,
+                user_id=meeting.user_id,
                 transcript=meeting.transcript or "",
-                audio_duration=meeting.audio_duration or 0.0,
-                audio_file_size=meeting.audio_file_size or 0,
-                transcription_status=meeting.transcription_status or "pending",
-                summary_status=meeting.summary_status or "pending",
-                task_extraction_status=meeting.task_extraction_status or "pending",
+                summary=meeting.summary,
+                status=meeting.status,
+                transcription_status=meeting.transcription_status,
+                summary_status=meeting.summary_status,
+                task_extraction_status=meeting.task_extraction_status,
+                metadata=meeting.metadata,
                 created_at=meeting.created_at,
                 updated_at=meeting.updated_at
             )
@@ -317,13 +376,17 @@ async def get_meeting(
             title=meeting.title,
             description=meeting.description,
             participants=meeting.participants,
-            status=meeting.status,
+            tags=meeting.tags,
+            duration_minutes=meeting.duration_minutes,
+            meeting_type=meeting.meeting_type,
+            user_id=meeting.user_id,
             transcript=meeting.transcript or "",
-            audio_duration=meeting.audio_duration or 0.0,
-            audio_file_size=meeting.audio_file_size or 0,
-            transcription_status=meeting.transcription_status or "pending",
-            summary_status=meeting.summary_status or "pending",
-            task_extraction_status=meeting.task_extraction_status or "pending",
+            summary=meeting.summary,
+            status=meeting.status,
+            transcription_status=meeting.transcription_status,
+            summary_status=meeting.summary_status,
+            task_extraction_status=meeting.task_extraction_status,
+            metadata=meeting.metadata,
             created_at=meeting.created_at,
             updated_at=meeting.updated_at
         )
@@ -370,13 +433,17 @@ async def update_meeting_info(
             title=updated_meeting.title,
             description=updated_meeting.description,
             participants=updated_meeting.participants,
-            status=updated_meeting.status,
+            tags=updated_meeting.tags,
+            duration_minutes=updated_meeting.duration_minutes,
+            meeting_type=updated_meeting.meeting_type,
+            user_id=updated_meeting.user_id,
             transcript=updated_meeting.transcript or "",
-            audio_duration=updated_meeting.audio_duration or 0.0,
-            audio_file_size=updated_meeting.audio_file_size or 0,
-            transcription_status=updated_meeting.transcription_status or "pending",
-            summary_status=updated_meeting.summary_status or "pending",
-            task_extraction_status=updated_meeting.task_extraction_status or "pending",
+            summary=updated_meeting.summary,
+            status=updated_meeting.status,
+            transcription_status=updated_meeting.transcription_status,
+            summary_status=updated_meeting.summary_status,
+            task_extraction_status=updated_meeting.task_extraction_status,
+            metadata=updated_meeting.metadata,
             created_at=updated_meeting.created_at,
             updated_at=updated_meeting.updated_at
         )
@@ -462,7 +529,7 @@ async def get_meeting_transcript(
             "meeting_id": meeting_id,
             "transcript": transcript,
             "transcription_status": meeting.transcription_status or "pending",
-            "audio_duration": meeting.audio_duration or 0.0
+            "duration_minutes": meeting.duration_minutes or 0
         }
         
     except HTTPException:
@@ -492,3 +559,215 @@ async def get_meeting_statistics(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Error retrieving meeting statistics"
         )
+
+@router.get("/dashboard/analytics")
+async def get_dashboard_analytics(
+    current_user: dict = Depends(require_auth)
+):
+    """Get comprehensive dashboard analytics"""
+    try:
+        db = get_database()
+        user_id = str(current_user["_id"])
+        
+        # Get today's date
+        today = datetime.now().date()
+        
+        # Meeting statistics
+        total_meetings = await db.meetings.count_documents({"user_id": user_id})
+        
+        meetings_today = await db.meetings.count_documents({
+            "user_id": user_id,
+            "created_at": {
+                "$gte": datetime.combine(today, datetime.min.time()),
+                "$lt": datetime.combine(today, datetime.max.time())
+            }
+        })
+        
+        completed_meetings = await db.meetings.count_documents({
+            "user_id": user_id,
+            "status": "completed"
+        })
+        
+        processing_meetings = await db.meetings.count_documents({
+            "user_id": user_id,
+            "status": "processing"
+        })
+        
+        # Task statistics
+        total_tasks = await db.tasks.count_documents({"created_by": current_user.get("email", "")})
+        
+        pending_tasks = await db.tasks.count_documents({
+            "created_by": current_user.get("email", ""),
+            "status": "pending"
+        })
+        
+        in_progress_tasks = await db.tasks.count_documents({
+            "created_by": current_user.get("email", ""),
+            "status": "in_progress"
+        })
+        
+        completed_tasks = await db.tasks.count_documents({
+            "created_by": current_user.get("email", ""),
+            "status": "completed"
+        })
+        
+        # Recent meetings (last 5)
+        recent_meetings_cursor = db.meetings.find(
+            {"user_id": user_id}
+        ).sort("created_at", -1).limit(5)
+        
+        recent_meetings = []
+        async for meeting in recent_meetings_cursor:
+            # Check if summary exists
+            summary_exists = await db.summaries.count_documents({"meeting_id": str(meeting["_id"])}) > 0
+            
+            recent_meetings.append({
+                "id": str(meeting["_id"]),
+                "title": meeting.get("title", "Untitled Meeting"),
+                "date": meeting.get("created_at"),
+                "duration": meeting.get("audio_duration", 0),
+                "participants": len(meeting.get("participants", [])),
+                "status": meeting.get("status", "pending"),
+                "hasTranscript": bool(meeting.get("transcript")),
+                "hasSummary": summary_exists
+            })
+        
+        # Today's schedule (meetings scheduled for today)
+        todays_meetings_cursor = db.meetings.find({
+            "user_id": user_id,
+            "$or": [
+                {
+                    "scheduled_time": {
+                        "$gte": datetime.combine(today, datetime.min.time()),
+                        "$lt": datetime.combine(today, datetime.max.time())
+                    }
+                },
+                {
+                    "created_at": {
+                        "$gte": datetime.combine(today, datetime.min.time()),
+                        "$lt": datetime.combine(today, datetime.max.time())
+                    }
+                }
+            ]
+        }).sort("scheduled_time", 1).limit(5)
+        
+        todays_schedule = []
+        async for meeting in todays_meetings_cursor:
+            meeting_time = meeting.get("scheduled_time") or meeting.get("created_at")
+            todays_schedule.append({
+                "id": str(meeting["_id"]),
+                "title": meeting.get("title", "Untitled Meeting"),
+                "time": meeting_time.strftime("%H:%M") if meeting_time else "TBD",
+                "status": meeting.get("status", "pending")
+            })
+        
+        return {
+            "meeting_stats": {
+                "total_meetings": total_meetings,
+                "meetings_today": meetings_today,
+                "completed_meetings": completed_meetings,
+                "processing_meetings": processing_meetings
+            },
+            "task_stats": {
+                "total_tasks": total_tasks,
+                "pending_tasks": pending_tasks,
+                "in_progress_tasks": in_progress_tasks,
+                "completed_tasks": completed_tasks
+            },
+            "recent_meetings": recent_meetings,
+            "todays_schedule": todays_schedule,
+            "analytics": {
+                "meeting_completion_rate": (completed_meetings / total_meetings * 100) if total_meetings > 0 else 0,
+                "task_completion_rate": (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0,
+                "avg_meeting_duration": await _get_avg_meeting_duration(db, user_id)
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Error getting dashboard analytics: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error retrieving dashboard analytics"
+        )
+
+@router.post("/actions/download-notes/{meeting_id}")
+async def download_meeting_notes(
+    meeting_id: str,
+    current_user: dict = Depends(require_auth)
+):
+    """Generate and return downloadable meeting notes"""
+    try:
+        db = get_database()
+        
+        # Get meeting
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
+        if not meeting:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Meeting not found"
+            )
+        
+        # Get summary if available
+        summary = await db.summaries.find_one({"meeting_id": meeting_id})
+        
+        # Get tasks if available
+        tasks_cursor = db.tasks.find({"meeting_id": meeting_id})
+        tasks = await tasks_cursor.to_list(length=None)
+        
+        # Generate notes content
+        notes_content = f"""# Meeting Notes: {meeting.title}
+
+**Date:** {meeting.created_at.strftime('%Y-%m-%d %H:%M')}
+**Duration:** {meeting.audio_duration or 0:.1f} minutes
+**Participants:** {', '.join(meeting.participants or [])}
+
+## Summary
+{summary.get('summary', 'No summary available') if summary else 'No summary available'}
+
+## Transcript
+{meeting.transcript or 'No transcript available'}
+
+## Action Items
+"""
+        
+        if tasks:
+            for i, task in enumerate(tasks, 1):
+                notes_content += f"""
+{i}. **{task.get('title', 'Untitled Task')}**
+   - Assignee: {task.get('assignee', 'Unassigned')}
+   - Priority: {task.get('priority', 'Medium')}
+   - Status: {task.get('status', 'Pending')}
+   - Due Date: {task.get('due_date', 'Not specified')}
+"""
+        else:
+            notes_content += "\nNo action items identified."
+        
+        return {
+            "meeting_id": meeting_id,
+            "filename": f"meeting_notes_{meeting_id}_{datetime.now().strftime('%Y%m%d')}.md",
+            "content": notes_content,
+            "content_type": "text/markdown"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generating meeting notes: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error generating meeting notes"
+        )
+
+async def _get_avg_meeting_duration(db, user_id: str) -> float:
+    """Calculate average meeting duration for user"""
+    try:
+        pipeline = [
+            {"$match": {"user_id": user_id, "audio_duration": {"$exists": True, "$gt": 0}}},
+            {"$group": {"_id": None, "avg_duration": {"$avg": "$audio_duration"}}}
+        ]
+        
+        result = await db.meetings.aggregate(pipeline).to_list(length=1)
+        return result[0]["avg_duration"] if result else 0.0
+        
+    except Exception:
+        return 0.0

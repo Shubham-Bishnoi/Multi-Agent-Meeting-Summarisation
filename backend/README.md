@@ -1,4 +1,4 @@
-# InsightCopilot Backend
+# KPMG AI Backend
 
 AI-powered meeting transcription, summarization, and task extraction API built with FastAPI.
 
@@ -100,7 +100,7 @@ backend/
    Edit `.env` with your configuration:
    ```env
    # Database
-   MONGO_URI=mongodb://localhost:27017/insightcopilot
+   MONGO_URI=mongodb://localhost:27017/kpmgai
    
    # OpenAI
    OPENAI_API_KEY=your_openai_api_key_here

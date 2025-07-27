@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, Link } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Calendar, 
@@ -20,12 +20,12 @@ interface SidebarProps {
 }
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Meetings', href: '/meetings', icon: Calendar },
   { name: 'Live Meeting', href: '/live', icon: VideoIcon },
   { name: 'Summaries', href: '/summaries', icon: FileText },
   { name: 'Tasks', href: '/tasks', icon: CheckSquare },
-  { name: 'Team', href: '/team', icon: Users },
+  { name: 'Teams', href: '/teams', icon: Users },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
@@ -42,14 +42,14 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-border">
         {!collapsed && (
-          <div className="flex items-center space-x-2">
+          <Link to="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
             <div className="w-8 h-8 bg-brand-gradient rounded-lg flex items-center justify-center">
               <Mic className="w-4 h-4 text-white" />
             </div>
             <span className="font-semibold text-lg text-foreground">
-              InsightCopilot
+              KPMG AI
             </span>
-          </div>
+          </Link>
         )}
         <Button
           variant="ghost"

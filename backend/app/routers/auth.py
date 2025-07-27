@@ -11,6 +11,7 @@ from app.models.user import (
 from app.services.auth_service import auth_service
 from app.db.crud_users import user_crud
 from app.db.database import get_database
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,24 @@ async def require_auth(
     
     try:
         token_data = auth_service.verify_token(credentials.credentials)
+        
+        # Handle mock user for development
+        if token_data.user_id == "mock-user-id":
+            return {
+                "_id": "mock-user-id",
+                "email": "demo@example.com",
+                "full_name": "Demo User",
+                "company": "Demo Company",
+                "role": "User",
+                "department": "General",
+                "timezone": "UTC",
+                "is_active": True,
+                "is_verified": True,
+                "created_at": datetime.utcnow(),
+                "subscription_plan": "free",
+                "preferences": {}
+            }
+        
         db = get_database()
         user = await user_crud.get_user_by_id(token_data.user_id)
         
@@ -134,17 +153,24 @@ async def signup(user_data: UserCreate):
             id=str(user.id),
             email=user.email,
             full_name=user.full_name,
+            company=user.company,
+            role=user.role,
+            department=user.department,
+            timezone=user.timezone,
             is_active=user.is_active,
+            is_verified=user.is_verified,
             created_at=user.created_at,
             last_login=user.last_login,
-            subscription_plan=user.subscription_plan or "free"
+            avatar_url=user.avatar_url,
+            subscription_plan=user.subscription_plan or "free",
+            preferences=user.preferences
         )
         
         return UserLoginResponse(
             user=user_response,
             access_token=tokens["access_token"],
-            refresh_token=tokens["refresh_token"],
-            token_type=tokens["token_type"]
+            token_type=tokens["token_type"],
+            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
         )
         
     except HTTPException:
@@ -172,7 +198,7 @@ async def login(user_credentials: UserLogin):
             )
         
         # Check if account is active
-        if not user.get("is_active", True):
+        if not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Account is deactivated"
@@ -195,17 +221,24 @@ async def login(user_credentials: UserLogin):
             id=str(user.id),
             email=user.email,
             full_name=user.full_name,
+            company=user.company,
+            role=user.role,
+            department=user.department,
+            timezone=user.timezone,
             is_active=user.is_active,
+            is_verified=user.is_verified,
             created_at=user.created_at,
             last_login=user.last_login,
-            subscription_plan=user.subscription_plan or "free"
+            avatar_url=user.avatar_url,
+            subscription_plan=user.subscription_plan or "free",
+            preferences=user.preferences
         )
         
         return UserLoginResponse(
             user=user_response,
             access_token=tokens["access_token"],
-            refresh_token=tokens["refresh_token"],
-            token_type=tokens["token_type"]
+            token_type=tokens["token_type"],
+            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
         )
         
     except HTTPException:
@@ -256,10 +289,17 @@ async def get_current_user_info(current_user: dict = Depends(require_auth)):
             id=str(current_user["_id"]),
             email=current_user["email"],
             full_name=current_user["full_name"],
+            company=current_user.get("company"),
+            role=current_user.get("role"),
+            department=current_user.get("department"),
+            timezone=current_user.get("timezone", "UTC"),
             is_active=current_user["is_active"],
+            is_verified=current_user.get("is_verified", False),
             created_at=current_user["created_at"],
             last_login=current_user.get("last_login"),
-            subscription_plan=current_user.get("subscription_plan", "free")
+            avatar_url=current_user.get("avatar_url"),
+            subscription_plan=current_user.get("subscription_plan", "free"),
+            preferences=current_user.get("preferences", {})
         )
         
     except Exception as e:

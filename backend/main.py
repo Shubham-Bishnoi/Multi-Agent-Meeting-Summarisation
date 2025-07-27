@@ -8,7 +8,7 @@ import uvicorn
 
 from app.config import settings
 from app.db.database import connect_to_mongo, close_mongo_connection, create_indexes
-from app.routers import auth, meetings, summary, tasks
+from app.routers import auth, meetings, summary, tasks, chat, live_meeting
 
 # Configure logging
 logging.basicConfig(
@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Application lifespan events"""
     # Startup
-    logger.info("Starting InsightCopilot API...")
+    logger.info("Starting KPMG AI API...")
     try:
         await connect_to_mongo()
         await create_indexes()
@@ -33,12 +33,12 @@ async def lifespan(app: FastAPI):
     yield
     
     # Shutdown
-    logger.info("Shutting down InsightCopilot API...")
+    logger.info("Shutting down KPMG AI API...")
     await close_mongo_connection()
     logger.info("Database connection closed")
 
 app = FastAPI(
-    title="InsightCopilot API",
+    title="KPMG AI API",
     description="AI-powered meeting transcription, summarization, and task extraction",
     version="1.0.0",
     lifespan=lifespan
@@ -52,9 +52,18 @@ if settings.ENVIRONMENT == "production":
     )
 
 # CORS middleware
+allowed_origins = [
+    "http://localhost:3000",  # Default React dev server
+    "http://localhost:8081",  # Current frontend port
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:8081"
+]
+if settings.FRONTEND_ORIGIN:
+    allowed_origins.append(settings.FRONTEND_ORIGIN)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.FRONTEND_ORIGIN] if settings.FRONTEND_ORIGIN else ["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
@@ -74,12 +83,14 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(meetings.router, prefix="/api")
 app.include_router(summary.router, prefix="/api")
 app.include_router(tasks.router, prefix="/api")
+app.include_router(chat.router, prefix="/api")
+app.include_router(live_meeting.router, prefix="/api/live-meeting")
 
 # Root endpoints
 @app.get("/")
 async def root():
     return {
-        "message": "InsightCopilot API is running",
+        "message": "KPMG AI API is running",
         "version": "1.0.0",
         "docs": "/docs",
         "health": "/health"
@@ -89,7 +100,7 @@ async def root():
 async def health_check():
     return {
         "status": "healthy",
-        "service": "InsightCopilot API",
+        "service": "KPMG AI API",
         "version": "1.0.0"
     }
 
