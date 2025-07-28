@@ -123,7 +123,7 @@ async def upload_meeting(
                 # Update meeting with transcript
                 transcript_update = {
                     "transcript": transcription_result["text"],
-                    "audio_duration": transcription_result.get("duration", 0.0),
+                    "audio_duration": transcription_result.get("audio_duration", 0.0),
                     "transcription_status": "completed",
                     "status": "transcribed",
                     "summary_status": "processing"
@@ -143,15 +143,7 @@ async def upload_meeting(
                     
                     if summary_result:
                         summary_update = {
-                            "summary": {
-                                "content": summary_result.get("summary", ""),
-                                "chunks": summary_result.get("chunks", []),
-                                "summary_type": "comprehensive",
-                                "processing_time_seconds": summary_result.get("processing_time", 0.0),
-                                "model_used": summary_result.get("model_used", "gpt-3.5-turbo"),
-                                "created_at": datetime.utcnow().isoformat(),
-                                "updated_at": datetime.utcnow().isoformat()
-                            },
+                            "summary": summary_result,
                             "summary_status": "completed",
                             "status": "summarized"
                         }
@@ -339,15 +331,7 @@ async def transcribe_meeting(
                 if summary_result:
                     # Update meeting with summary
                     summary_update = {
-                        "summary": {
-                            "content": summary_result.get("summary", ""),
-                            "chunks": summary_result.get("chunks", []),
-                            "summary_type": "comprehensive",
-                            "processing_time_seconds": summary_result.get("processing_time", 0.0),
-                            "model_used": summary_result.get("model_used", "gpt-3.5-turbo"),
-                            "created_at": datetime.utcnow().isoformat(),
-                            "updated_at": datetime.utcnow().isoformat()
-                        },
+                        "summary": summary_result,
                         "summary_status": "completed",
                         "status": "summarized"
                     }
