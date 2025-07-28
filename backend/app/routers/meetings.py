@@ -133,12 +133,12 @@ async def upload_meeting(
                 
                 # Generate summary automatically
                 try:
-                    from app.services.openai_service import openai_service
+                    from app.services.summarizer import summarizer
                     
-                    summary_result = await openai_service.generate_summary(
-                        transcription_result["text"],
-                        summary_type="comprehensive",
-                        focus_areas=["key_decisions", "action_items", "esg_considerations"]
+                    summary_result = await summarizer.generate_summary(
+                        transcript=transcription_result["text"],
+                        meeting_title=title or "Meeting",
+                        summary_type="comprehensive"
                     )
                     
                     if summary_result:
@@ -307,7 +307,7 @@ async def transcribe_meeting(
             # Update meeting with transcript
             update_data = {
                 "transcript": transcription_result["text"],
-                "audio_duration": transcription_result.get("duration", 0.0),
+                "audio_duration": transcription_result.get("audio_duration", 0.0),
                 "transcription_status": "completed",
                 "status": "transcribed",
                 "summary_status": "processing"  # Start summary generation
@@ -319,13 +319,13 @@ async def transcribe_meeting(
             
             # Trigger automatic summary generation
             try:
-                from app.services.openai_service import openai_service
+                from app.services.summarizer import summarizer
                 
                 # Generate summary in background
-                summary_result = await openai_service.generate_summary(
-                    transcription_result["text"],
-                    summary_type="comprehensive",
-                    focus_areas=["key_decisions", "action_items", "esg_considerations"]
+                summary_result = await summarizer.generate_summary(
+                    transcript=transcription_result["text"],
+                    meeting_title=meeting.get("title", "Meeting"),
+                    summary_type="comprehensive"
                 )
                 
                 if summary_result:
@@ -354,7 +354,7 @@ async def transcribe_meeting(
             return {
                 "message": "Transcription completed successfully. Summary generation in progress.",
                 "transcript": transcription_result["text"],
-                "duration": transcription_result.get("duration", 0.0),
+                "duration": transcription_result.get("audio_duration", 0.0),
                 "language": transcription_result.get("language", "unknown")
             }
             
