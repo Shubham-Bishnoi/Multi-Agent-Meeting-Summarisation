@@ -1,4 +1,4 @@
-export const API_BASE_URL = 'http://localhost:8002/api';
+export const API_BASE_URL = 'http://localhost:8000/api';
 
 // Types
 export interface User {

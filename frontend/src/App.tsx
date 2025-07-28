@@ -126,6 +126,16 @@ const App = () => (
               }
             />
             <Route
+              path="/summaries/:meetingId"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <MeetingDetail />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/upload"
               element={
                 <ProtectedRoute>

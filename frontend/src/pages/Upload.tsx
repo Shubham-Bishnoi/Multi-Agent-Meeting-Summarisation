@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { Upload as UploadIcon, FileAudio, X, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { Upload as UploadIcon, FileAudio, X, CheckCircle, AlertCircle, Loader2, FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ interface UploadFile {
   progress: number;
   status: 'pending' | 'uploading' | 'success' | 'error';
   error?: string;
+  meetingId?: string;
 }
 
 export default function Upload() {
@@ -24,6 +25,7 @@ export default function Upload() {
   const [description, setDescription] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadedMeetingId, setUploadedMeetingId] = useState<string | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -145,9 +147,14 @@ export default function Upload() {
 
           setFiles(prev => prev.map(f => 
             f.id === uploadFile.id 
-              ? { ...f, status: 'success', progress: 100 }
+              ? { ...f, status: 'success', progress: 100, meetingId: result.id }
               : f
           ));
+
+          // Store the meeting ID for the first successful upload
+          if (!uploadedMeetingId) {
+            setUploadedMeetingId(result.id);
+          }
 
           toast({
             title: "Upload successful",
@@ -178,12 +185,8 @@ export default function Upload() {
       if (allSuccessful) {
         toast({
           title: "All uploads completed",
-          description: "Redirecting to meetings page...",
+          description: "Ready to generate summary and extract tasks!",
         });
-        
-        setTimeout(() => {
-          navigate('/meetings');
-        }, 2000);
       }
 
     } catch (error) {
@@ -351,23 +354,33 @@ export default function Upload() {
             <Button variant="outline" onClick={() => navigate('/meetings')}>
               Cancel
             </Button>
-            <Button 
-              onClick={uploadFiles} 
-              disabled={isUploading || files.length === 0}
-              className="gap-2"
-            >
-              {isUploading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <UploadIcon className="h-4 w-4" />
-                  Upload Files
-                </>
-              )}
-            </Button>
+            {uploadedMeetingId ? (
+              <Button 
+                onClick={() => navigate(`/summaries/${uploadedMeetingId}`)}
+                className="gap-2 bg-green-600 hover:bg-green-700"
+              >
+                <FileText className="h-4 w-4" />
+                View Summary
+              </Button>
+            ) : (
+              <Button 
+                onClick={uploadFiles} 
+                disabled={isUploading || files.length === 0}
+                className="gap-2"
+              >
+                {isUploading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <UploadIcon className="h-4 w-4" />
+                    Upload Files
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         </div>
 
