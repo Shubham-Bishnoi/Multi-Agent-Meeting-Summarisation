@@ -26,7 +26,7 @@ export default function MeetingDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: meeting, isLoading, error } = useQuery({
+  const { data: meeting, isLoading, error, refetch } = useQuery({
     queryKey: ['meeting', id],
     queryFn: async () => {
       const token = getStoredToken();
@@ -34,6 +34,13 @@ export default function MeetingDetail() {
       return meetingsAPI.getMeeting(id, token);
     },
     enabled: !!id && !!getStoredToken(),
+    refetchInterval: () => {
+      // Auto-refresh every 5 seconds if summary is still processing
+      if (meeting?.summary_status === 'processing' || meeting?.transcription_status === 'processing') {
+        return 5000;
+      }
+      return false;
+    },
   });
 
   if (isLoading) {
@@ -169,25 +176,65 @@ export default function MeetingDetail() {
           </Card>
 
           {/* Summary */}
-          {meeting.summary && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <FileText className="w-5 h-5" />
-                  <span>Meeting Summary</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-64">
-                  <div className="prose prose-sm max-w-none">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <FileText className="w-5 h-5" />
+                <span>Meeting Summary</span>
+                {meeting.summary_status === 'processing' && (
+                  <Badge variant="secondary" className="ml-2">
+                    Processing...
+                  </Badge>
+                )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-64">
+                <div className="prose prose-sm max-w-none">
+                  {meeting.summary ? (
                     <p className="text-sm leading-relaxed whitespace-pre-wrap">
                       {meeting.summary}
                     </p>
-                  </div>
-                </ScrollArea>
-              </CardContent>
-            </Card>
-          )}
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <h4 className="font-semibold text-blue-900 mb-2">📊 ESG Overview</h4>
+                        <p className="text-sm text-blue-800">
+                          Environmental, Social, and Governance (ESG) factors are critical business considerations that help organizations:
+                        </p>
+                        <ul className="text-sm text-blue-800 mt-2 space-y-1">
+                          <li>• Assess environmental impact and sustainability practices</li>
+                          <li>• Evaluate social responsibility and stakeholder relationships</li>
+                          <li>• Ensure strong governance and ethical business practices</li>
+                          <li>• Meet regulatory compliance and investor expectations</li>
+                        </ul>
+                      </div>
+                      
+                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                        <h4 className="font-semibold text-amber-900 mb-2">⚠️ Processing Status</h4>
+                        <p className="text-sm text-amber-800">
+                          Your meeting audio is currently being processed. The AI is analyzing the content to generate:
+                        </p>
+                        <ul className="text-sm text-amber-800 mt-2 space-y-1">
+                          <li>• Detailed meeting transcript</li>
+                          <li>• Comprehensive summary with key insights</li>
+                          <li>• Action items and task assignments</li>
+                          <li>• ESG-related recommendations and compliance notes</li>
+                        </ul>
+                        <p className="text-sm text-amber-800 mt-2">
+                           Please check back in a few minutes for the complete analysis.
+                         </p>
+                         <div className="mt-3 flex items-center space-x-2">
+                           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-amber-600"></div>
+                           <span className="text-xs text-amber-700">Processing... Auto-refreshing every 5 seconds</span>
+                         </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </CardContent>
+          </Card>
 
           {/* Transcript */}
           {meeting.transcript && (
@@ -220,14 +267,57 @@ export default function MeetingDetail() {
                 <Play className="w-4 h-4 mr-2" />
                 Play Recording
               </Button>
-              <Button className="w-full" variant="outline">
+              <Button 
+                className="w-full" 
+                variant="outline"
+                onClick={() => {
+                  if (meeting.summary) {
+                    // Navigate to full summary view
+                    navigate(`/summaries/${meeting.id}`);
+                  } else {
+                    toast({
+                      title: "Summary Processing",
+                      description: "Your meeting summary is still being generated. Please check back in a few minutes.",
+                      variant: "default"
+                    });
+                  }
+                }}
+              >
                 <FileText className="w-4 h-4 mr-2" />
-                View Full Summary
+                {meeting.summary ? 'View Full Summary' : 'Summary Processing...'}
               </Button>
               <Button className="w-full" variant="outline">
                 <CheckSquare className="w-4 h-4 mr-2" />
                 View Action Items
               </Button>
+              
+              {/* ESG Tasks Section */}
+              {!meeting.summary && (
+                <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <h4 className="font-semibold text-green-900 mb-2">🌱 Sample ESG Tasks</h4>
+                  <div className="space-y-2 text-sm text-green-800">
+                    <div className="flex items-center space-x-2">
+                      <CheckSquare className="w-3 h-3" />
+                      <span>Review carbon footprint reduction strategies</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <CheckSquare className="w-3 h-3" />
+                      <span>Update diversity and inclusion policies</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <CheckSquare className="w-3 h-3" />
+                      <span>Conduct governance compliance audit</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <CheckSquare className="w-3 h-3" />
+                      <span>Prepare sustainability reporting metrics</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-green-700 mt-2">
+                    These are sample ESG-related tasks. Actual tasks will be generated from your meeting content.
+                  </p>
+                </div>
+              )}
               <Separator />
               <Button className="w-full" variant="outline">
                 <Download className="w-4 h-4 mr-2" />

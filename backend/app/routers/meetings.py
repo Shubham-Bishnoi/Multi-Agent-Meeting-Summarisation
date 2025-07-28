@@ -111,6 +111,79 @@ async def upload_meeting(
         # Start transcription in background (update status to processing)
         await meeting_crud.update_meeting_status(str(meeting.id), "processing")
         
+        # Trigger automatic transcription
+        try:
+            # Start transcription process
+            transcription_result = await whisper_service.transcribe_audio(
+                file_path,
+                language="auto"
+            )
+            
+            if transcription_result and transcription_result.get("text"):
+                # Update meeting with transcript
+                transcript_update = {
+                    "transcript": transcription_result["text"],
+                    "audio_duration": transcription_result.get("duration", 0.0),
+                    "transcription_status": "completed",
+                    "status": "transcribed",
+                    "summary_status": "processing"
+                }
+                
+                await meeting_crud.update_meeting(str(meeting.id), str(current_user["_id"]), transcript_update)
+                
+                # Generate summary automatically
+                try:
+                    from app.services.openai_service import openai_service
+                    
+                    summary_result = await openai_service.generate_summary(
+                        transcription_result["text"],
+                        summary_type="comprehensive",
+                        focus_areas=["key_decisions", "action_items", "esg_considerations"]
+                    )
+                    
+                    if summary_result:
+                        summary_update = {
+                            "summary": {
+                                "content": summary_result.get("summary", ""),
+                                "chunks": summary_result.get("chunks", []),
+                                "summary_type": "comprehensive",
+                                "processing_time_seconds": summary_result.get("processing_time", 0.0),
+                                "model_used": summary_result.get("model_used", "gpt-3.5-turbo"),
+                                "created_at": datetime.utcnow().isoformat(),
+                                "updated_at": datetime.utcnow().isoformat()
+                            },
+                            "summary_status": "completed",
+                            "status": "summarized"
+                        }
+                        
+                        await meeting_crud.update_meeting(str(meeting.id), str(current_user["_id"]), summary_update)
+                        logger.info(f"Auto-generated summary for meeting {meeting.id}")
+                    else:
+                        await meeting_crud.update_meeting(str(meeting.id), str(current_user["_id"]), {
+                            "summary_status": "failed"
+                        })
+                        
+                except Exception as summary_error:
+                    logger.error(f"Auto-summary generation failed for meeting {meeting.id}: {summary_error}")
+                    await meeting_crud.update_meeting(str(meeting.id), str(current_user["_id"]), {
+                        "summary_status": "failed"
+                    })
+                    
+            else:
+                # Transcription failed
+                await meeting_crud.update_meeting(str(meeting.id), str(current_user["_id"]), {
+                    "transcription_status": "failed",
+                    "status": "failed"
+                })
+                logger.warning(f"Auto-transcription failed for meeting {meeting.id}")
+                
+        except Exception as transcription_error:
+            logger.error(f"Auto-transcription error for meeting {meeting.id}: {transcription_error}")
+            await meeting_crud.update_meeting(str(meeting.id), str(current_user["_id"]), {
+                "transcription_status": "failed",
+                "status": "failed"
+            })
+        
         # Return meeting response
         return MeetingResponse(
             id=str(meeting.id),
@@ -244,15 +317,58 @@ async def transcribe_meeting(
                 "transcript": transcription_result["text"],
                 "audio_duration": transcription_result.get("duration", 0.0),
                 "transcription_status": "completed",
-                "status": "transcribed"
+                "status": "transcribed",
+                "summary_status": "processing"  # Start summary generation
             }
             
             updated_meeting = await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), update_data)
             if not updated_meeting:
                 raise Exception("Failed to update meeting with transcript")
             
+            # Trigger automatic summary generation
+            try:
+                from app.services.openai_service import openai_service
+                
+                # Generate summary in background
+                summary_result = await openai_service.generate_summary(
+                    transcription_result["text"],
+                    summary_type="comprehensive",
+                    focus_areas=["key_decisions", "action_items", "esg_considerations"]
+                )
+                
+                if summary_result:
+                    # Update meeting with summary
+                    summary_update = {
+                        "summary": {
+                            "content": summary_result.get("summary", ""),
+                            "chunks": summary_result.get("chunks", []),
+                            "summary_type": "comprehensive",
+                            "processing_time_seconds": summary_result.get("processing_time", 0.0),
+                            "model_used": summary_result.get("model_used", "gpt-3.5-turbo"),
+                            "created_at": datetime.utcnow().isoformat(),
+                            "updated_at": datetime.utcnow().isoformat()
+                        },
+                        "summary_status": "completed",
+                        "status": "summarized"
+                    }
+                    
+                    await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), summary_update)
+                    logger.info(f"Summary generated successfully for meeting {meeting_id}")
+                else:
+                    # Summary generation failed
+                    await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), {
+                        "summary_status": "failed"
+                    })
+                    logger.warning(f"Summary generation failed for meeting {meeting_id}")
+                    
+            except Exception as summary_error:
+                logger.error(f"Error generating summary for meeting {meeting_id}: {summary_error}")
+                await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), {
+                    "summary_status": "failed"
+                })
+            
             return {
-                "message": "Transcription completed successfully",
+                "message": "Transcription completed successfully. Summary generation in progress.",
                 "transcript": transcription_result["text"],
                 "duration": transcription_result.get("duration", 0.0),
                 "language": transcription_result.get("language", "unknown")
