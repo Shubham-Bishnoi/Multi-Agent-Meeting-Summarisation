@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { authAPI, getStoredToken } from "@/lib/api";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
   UserIcon, 
   SettingsIcon, 
@@ -20,16 +23,17 @@ import {
 } from "lucide-react";
 
 const Profile = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [profileData, setProfileData] = useState({
-    firstName: "Shubham",
-    lastName: "Bishnoi",
-    email: "shubham.bishnoi@company.com",
-    company: "KPMG",
-    role: "AI Research Engineer",
-    bio: "Passionate about building AI-powered solutions that make teams more productive and efficient.",
-    timezone: "UTC+5:30 (India Standard Time)",
-    avatar: ""
+    full_name: "",
+    email: "",
+    company: "",
+    role: "",
+    bio: "",
+    timezone: "UTC",
+    avatar_url: ""
   });
 
   const [notifications, setNotifications] = useState({
@@ -40,12 +44,58 @@ const Profile = () => {
     securityAlerts: true
   });
 
+  // Fetch current user profile
+  const { data: currentUser, isLoading } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: async () => {
+      const token = getStoredToken();
+      if (!token) throw new Error('No token');
+      return authAPI.getCurrentUser(token);
+    },
+    enabled: !!getStoredToken(),
+  });
+
+  // Update profile mutation
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: typeof profileData) => {
+      const token = getStoredToken();
+      if (!token) throw new Error('No token');
+      return authAPI.updateProfile(data, token);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      setIsEditing(false);
+      toast({
+        title: "Profile updated",
+        description: "Your profile has been successfully updated.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update profile",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update local state when user data is loaded
+  useEffect(() => {
+    if (currentUser) {
+      setProfileData({
+        full_name: currentUser.full_name || "",
+        email: currentUser.email || "",
+        company: currentUser.company || "",
+        role: currentUser.role || "",
+        bio: currentUser.bio || "",
+        timezone: currentUser.timezone || "UTC",
+        avatar_url: currentUser.avatar_url || ""
+      });
+    }
+  }, [currentUser]);
+
   const handleSaveProfile = () => {
-    setIsEditing(false);
-    toast({
-      title: "Profile updated",
-      description: "Your profile has been successfully updated.",
-    });
+    updateProfileMutation.mutate(profileData);
   };
 
   const handleNotificationChange = (key: string, value: boolean) => {
@@ -55,6 +105,19 @@ const Profile = () => {
       description: "Your notification preferences have been saved.",
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading profile...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const stats = [
     { label: "Meetings Attended", value: "247", period: "This year" },
@@ -105,11 +168,12 @@ const Profile = () => {
                 <Button
                   variant={isEditing ? "default" : "outline"}
                   onClick={() => isEditing ? handleSaveProfile() : setIsEditing(true)}
+                  disabled={updateProfileMutation.isPending}
                 >
                   {isEditing ? (
                     <>
                       <SaveIcon className="w-4 h-4 mr-2" />
-                      Save Changes
+                      {updateProfileMutation.isPending ? "Saving..." : "Save Changes"}
                     </>
                   ) : (
                     <>
@@ -125,9 +189,9 @@ const Profile = () => {
               <div className="flex items-center space-x-4">
                 <div className="relative">
                   <Avatar className="w-24 h-24">
-                    <AvatarImage src={profileData.avatar} />
+                    <AvatarImage src={profileData.avatar_url} />
                     <AvatarFallback className="text-lg">
-                      {profileData.firstName[0]}{profileData.lastName[0]}
+                      {profileData.full_name ? profileData.full_name.split(' ').map(n => n[0]).join('').slice(0, 2) : 'U'}
                     </AvatarFallback>
                   </Avatar>
                   {isEditing && (
@@ -137,7 +201,7 @@ const Profile = () => {
                   )}
                 </div>
                 <div>
-                  <h3 className="text-lg font-medium">{profileData.firstName} {profileData.lastName}</h3>
+                  <h3 className="text-lg font-medium">{profileData.full_name}</h3>
                   <p className="text-muted-foreground">{profileData.role} at {profileData.company}</p>
                   <Badge variant="secondary" className="mt-1">Pro Plan</Badge>
                 </div>
@@ -146,20 +210,11 @@ const Profile = () => {
               {/* Form Fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
+                  <Label htmlFor="fullName">Full Name</Label>
                   <Input
-                    id="firstName"
-                    value={profileData.firstName}
-                    onChange={(e) => setProfileData(prev => ({ ...prev, firstName: e.target.value }))}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
-                  <Input
-                    id="lastName"
-                    value={profileData.lastName}
-                    onChange={(e) => setProfileData(prev => ({ ...prev, lastName: e.target.value }))}
+                    id="fullName"
+                    value={profileData.full_name}
+                    onChange={(e) => setProfileData(prev => ({ ...prev, full_name: e.target.value }))}
                     disabled={!isEditing}
                   />
                 </div>

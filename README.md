@@ -1,6 +1,61 @@
-# Summarize. Assign. Track.
+# AI Meeting Summarization Platform
 
-A comprehensive meeting management platform that helps teams summarize meetings, assign tasks, and track progress efficiently.
+![Platform Screenshots](./RESORCES/Screenshot%202025-07-18%20at%2010.50.25%20AM.png)
+
+## 🎯 Project Overview
+
+**Summarize. Assign. Track.** is a comprehensive AI-powered meeting management platform developed by KPMG's AI Research team. The platform leverages cutting-edge AI technologies to automatically transcribe meetings, generate intelligent summaries, extract actionable tasks, and facilitate team collaboration.
+
+![Dashboard View](./RESORCES/Screenshot%202025-07-18%20at%2011.24.55%20AM.png)
+
+## 🎪 Use Cases
+
+### 1. Corporate Meeting Management
+- Automatic transcription of team meetings, board meetings, and client calls
+- Real-time meeting recording with live transcript generation
+- Post-meeting summary distribution to stakeholders
+
+### 2. Task & Project Management
+- Automatic extraction of action items from meeting discussions
+- Task assignment with due dates and priority levels
+- Progress tracking and team collaboration
+
+### 3. Knowledge Management
+- Searchable meeting archives with AI-powered search
+- Historical meeting data analysis and insights
+- Integration with existing business tools and workflows
+
+### 4. Compliance & Documentation
+- Accurate meeting records for regulatory compliance
+- Audit trails for decision-making processes
+- Automated documentation generation
+
+## 🏗️ System Architecture
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Frontend      │    │    Backend      │    │   AI Services   │
+│   (React)       │◄──►│   (FastAPI)     │◄──►│  (OpenAI/LLM)   │
+│                 │    │                 │    │                 │
+│ • Dashboard     │    │ • REST API      │    │ • Whisper STT   │
+│ • Live Meeting  │    │ • WebSocket     │    │ • GPT Summary   │
+│ • Task Mgmt     │    │ • Auth System   │    │ • LlamaIndex    │
+│ • User Mgmt     │    │ • File Upload   │    │ • LangGraph     │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+           │                       │                       │
+           └───────────────────────┼───────────────────────┘
+                                   │
+                          ┌─────────────────┐
+                          │    Database     │
+                          │   (MongoDB)     │
+                          │                 │
+                          │ • Users         │
+                          │ • Meetings      │
+                          │ • Transcripts   │
+                          │ • Summaries     │
+                          │ • Tasks         │
+                          └─────────────────┘
+```
 
 ## 🚀 Features
 
@@ -232,4 +287,4 @@ This project is part of the KPMG AI Research initiative.
 
 ---
 
-**Built with ❤️ by the KPMG AI Research Team**
+**Built with  by the KPMG AI Research Team**

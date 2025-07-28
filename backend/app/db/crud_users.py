@@ -200,6 +200,24 @@ class UserCRUD:
         
         return result.modified_count > 0
     
+    async def update_user_profile(self, user_id: str, profile_data: Dict[str, Any]) -> bool:
+        """Update user profile information"""
+        db = get_database()
+        
+        try:
+            object_id = ObjectId(user_id)
+        except Exception:
+            return False
+        
+        profile_data["updated_at"] = datetime.utcnow()
+        
+        result = await db[self.collection_name].update_one(
+            {"_id": object_id},
+            {"$set": profile_data}
+        )
+        
+        return result.modified_count > 0
+    
     async def create_oauth_user(self, email: str, full_name: str, oauth_provider: str, oauth_id: str, avatar_url: Optional[str] = None) -> User:
         """Create a user from OAuth provider"""
         db = get_database()

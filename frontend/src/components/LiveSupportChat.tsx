@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { API_BASE_URL } from '@/lib/api';
 
 interface Message {
   id: string;
@@ -50,7 +51,7 @@ const LiveSupportChat = () => {
 
     try {
       console.log('Sending message to backend:', inputMessage);
-      const response = await fetch('http://localhost:8000/api/chat/support', {
+      const response = await fetch(`${API_BASE_URL}/chat/support`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

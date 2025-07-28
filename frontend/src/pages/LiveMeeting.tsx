@@ -140,7 +140,55 @@ export default function LiveMeeting() {
 
   const handleStartRecording = async () => {
     if (!currentMeeting) return;
-    setIsRecording(true);
+    
+    try {
+      setIsRecording(true);
+      setMeetingDuration(0);
+      
+      // Add a mock transcript message to show recording started
+      setTranscriptMessages(prev => [...prev, {
+        id: Date.now(),
+        speaker: 'System',
+        time: new Date().toLocaleTimeString(),
+        text: 'Recording started. Meeting is now being transcribed in real-time.',
+        confidence: 1.0
+      }]);
+      
+      // Simulate live transcript updates (in real implementation, this would come from WebSocket)
+      const simulateTranscript = () => {
+        const sampleMessages = [
+          { speaker: 'John Doe', text: 'Good morning everyone, let\'s start today\'s meeting.' },
+          { speaker: 'Jane Smith', text: 'Thanks John. I\'d like to discuss the quarterly results first.' },
+          { speaker: 'Mike Johnson', text: 'The numbers look promising. We\'ve exceeded our targets by 15%.' },
+          { speaker: 'Sarah Wilson', text: 'That\'s excellent news. What about the action items from last week?' },
+          { speaker: 'John Doe', text: 'Let me go through them one by one. First, the marketing campaign launch.' }
+        ];
+        
+        let messageIndex = 0;
+        const interval = setInterval(() => {
+          if (messageIndex < sampleMessages.length && isRecording) {
+            const message = sampleMessages[messageIndex];
+            setTranscriptMessages(prev => [...prev, {
+              id: Date.now() + messageIndex,
+              speaker: message.speaker,
+              time: new Date().toLocaleTimeString(),
+              text: message.text,
+              confidence: 0.85 + Math.random() * 0.15
+            }]);
+            messageIndex++;
+          } else {
+            clearInterval(interval);
+          }
+        }, 8000 + Math.random() * 4000); // Random interval between 8-12 seconds
+      };
+      
+      // Start simulating transcript after a short delay
+      setTimeout(simulateTranscript, 3000);
+      
+    } catch (error) {
+      console.error('Failed to start recording:', error);
+      setIsRecording(false);
+    }
   };
 
   const handleStopRecording = async () => {
@@ -149,12 +197,63 @@ export default function LiveMeeting() {
     
     try {
       setIsRecording(false);
+      
+      // Add system message about ending recording
+      setTranscriptMessages(prev => [...prev, {
+        id: Date.now(),
+        speaker: 'System',
+        time: new Date().toLocaleTimeString(),
+        text: 'Recording stopped. Generating meeting summary and creating history entry...',
+        confidence: 1.0
+      }]);
+      
+      // End the meeting via API
       await liveMeetingAPI.endMeeting(currentMeeting.id, token);
+      
+      // Generate summary automatically
+      setTimeout(async () => {
+        try {
+          const summary = await liveMeetingAPI.generateLiveSummary(
+            currentMeeting.id,
+            'bullet_points',
+            token
+          );
+          setLiveSummary(summary.summary || []);
+          
+          // Add success message
+          setTranscriptMessages(prev => [...prev, {
+            id: Date.now(),
+            speaker: 'System',
+            time: new Date().toLocaleTimeString(),
+            text: 'Meeting summary generated successfully! Check the Summaries section for the complete summary.',
+            confidence: 1.0
+          }]);
+          
+        } catch (error) {
+          console.error('Failed to generate summary:', error);
+          setTranscriptMessages(prev => [...prev, {
+            id: Date.now(),
+            speaker: 'System',
+            time: new Date().toLocaleTimeString(),
+            text: 'Meeting ended successfully. Summary generation failed - please try again later.',
+            confidence: 1.0
+          }]);
+        }
+      }, 2000);
+      
       if (wsConnection) {
         wsConnection.close();
       }
+      
     } catch (error) {
       console.error('Failed to end meeting:', error);
+      setTranscriptMessages(prev => [...prev, {
+        id: Date.now(),
+        speaker: 'System',
+        time: new Date().toLocaleTimeString(),
+        text: 'Error ending meeting. Please try again.',
+        confidence: 1.0
+      }]);
     }
   };
 

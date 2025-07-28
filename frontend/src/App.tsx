@@ -26,6 +26,7 @@ import Product from "./pages/Product";
 import Integrations from "./pages/Integrations";
 import SearchCopilot from "./pages/SearchCopilot";
 import Pricing from "./pages/Pricing";
+import MeetingDetail from "./pages/MeetingDetail";
 
 const queryClient = new QueryClient();
 
@@ -70,6 +71,16 @@ const App = () => (
                 <ProtectedRoute>
                   <Layout>
                     <Meetings />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/meetings/:id"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <MeetingDetail />
                   </Layout>
                 </ProtectedRoute>
               }

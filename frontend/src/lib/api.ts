@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:8002/api';
+export const API_BASE_URL = 'http://localhost:8002/api';
 
 // Types
 export interface User {
@@ -134,6 +134,23 @@ export const authAPI = {
       throw new Error('Failed to get current user');
     }
     
+    return response.json();
+  },
+
+  async updateProfile(profileData: Partial<User>, token: string): Promise<User> {
+    const response = await fetch(`${API_BASE_URL}/auth/profile`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(profileData),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to update profile');
+    }
+
     return response.json();
   },
 

@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
-import { meetingsAPI, tasksAPI, getStoredToken } from '@/lib/api';
+import { meetingsAPI, tasksAPI, getStoredToken, API_BASE_URL } from '@/lib/api';
 import { useNavigate } from 'react-router-dom';
 
 // Static data removed - now using dynamic data from API
@@ -49,7 +49,7 @@ export default function Dashboard() {
       // For demo purposes, use a mock token or skip auth
       const token = getStoredToken() || 'mock-token';
       
-      const response = await fetch('http://localhost:8000/api/meetings/dashboard/analytics', {
+      const response = await fetch(`${API_BASE_URL}/meetings/dashboard/analytics`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',

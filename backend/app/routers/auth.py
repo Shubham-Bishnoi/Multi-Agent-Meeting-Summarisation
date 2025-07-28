@@ -547,3 +547,62 @@ async def validate_token(current_user: dict = Depends(require_auth)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Error validating token"
         )
+
+@router.put("/profile", response_model=UserResponse)
+async def update_user_profile(profile_data: dict, current_user: dict = Depends(require_auth)):
+    """Update user profile information"""
+    try:
+        db = get_database()
+        user_id = str(current_user["_id"])
+        
+        # Filter allowed fields
+        allowed_fields = ["full_name", "company", "role", "department", "timezone", "bio", "avatar_url"]
+        update_data = {k: v for k, v in profile_data.items() if k in allowed_fields and v is not None}
+        
+        if not update_data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No valid fields to update"
+            )
+        
+        # Update user profile
+        success = await user_crud.update_user_profile(user_id, update_data)
+        if not success:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to update profile"
+            )
+        
+        # Get updated user data
+        updated_user = await user_crud.get_user_by_id(user_id)
+        if not updated_user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        
+        return UserResponse(
+            id=str(updated_user["_id"]),
+            email=updated_user["email"],
+            full_name=updated_user["full_name"],
+            company=updated_user.get("company"),
+            role=updated_user.get("role"),
+            department=updated_user.get("department"),
+            timezone=updated_user.get("timezone", "UTC"),
+            is_active=updated_user["is_active"],
+            is_verified=updated_user.get("is_verified", False),
+            created_at=updated_user["created_at"],
+            last_login=updated_user.get("last_login"),
+            avatar_url=updated_user.get("avatar_url"),
+            subscription_plan=updated_user.get("subscription_plan", "free"),
+            preferences=updated_user.get("preferences", {})
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating profile: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error updating profile"
+        )
