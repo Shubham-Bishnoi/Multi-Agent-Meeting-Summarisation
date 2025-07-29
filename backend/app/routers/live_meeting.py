@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Depends, WebSocket, WebSocketDisconnect, status
 from fastapi.responses import StreamingResponse
 from typing import List, Dict, Optional
 from datetime import datetime, timedelta
@@ -6,7 +6,7 @@ import json
 import asyncio
 from pydantic import BaseModel, EmailStr
 
-from app.routers.auth import get_current_user
+from app.routers.auth import get_current_user, require_auth
 from app.db.database import get_database
 from ..models.meeting import Meeting
 from ..services.transcription_service import TranscriptionService
@@ -72,7 +72,7 @@ class AssignTaskRequest(BaseModel):
 @router.post("/meetings/start")
 async def start_live_meeting(
     request: StartMeetingRequest,
-    current_user = Depends(get_current_user),
+    current_user = Depends(require_auth),
     db = Depends(get_database)
 ):
     """Start a new live meeting session"""
@@ -103,11 +103,11 @@ async def start_live_meeting(
             "start_time": meeting_data["start_time"],
             "participants": request.participants,
             "live_transcript_url": f"/api/meetings/{meeting_id}/live-transcript",
-            "websocket_url": f"ws://localhost:8001/api/live-meeting/meetings/{meeting_id}/live-transcript"
+            "websocket_url": f"ws://localhost:8000/api/live-meeting/meetings/{meeting_id}/live-transcript"
         }
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to start meeting: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to start meeting: {str(e)}")
 
 @router.websocket("/meetings/{meeting_id}/live-transcript")
 async def live_transcript_websocket(
@@ -185,7 +185,7 @@ async def live_transcript_websocket(
 async def live_summarization(
     meeting_id: str,
     request: LiveSummarizationRequest,
-    current_user = Depends(get_current_user),
+    current_user = Depends(require_auth),
     db = Depends(get_database)
 ):
     """Generate live summary of ongoing meeting"""
@@ -196,7 +196,7 @@ async def live_summarization(
         }).sort("timestamp", 1).to_list(length=None)
         
         if not transcript_segments:
-            raise HTTPException(status_code=404, detail="No transcript data found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No transcript data found")
         
         # Combine transcript segments
         full_transcript = " ".join([segment["text"] for segment in transcript_segments])
@@ -226,13 +226,13 @@ async def live_summarization(
         }
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate live summary: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to generate live summary: {str(e)}")
 
 @router.post("/meetings/{meeting_id}/actions/assign-task")
 async def assign_task_during_meeting(
     meeting_id: str,
     request: AssignTaskRequest,
-    current_user = Depends(get_current_user),
+    current_user = Depends(require_auth),
     db = Depends(get_database)
 ):
     """Assign a task during live meeting"""
@@ -273,12 +273,12 @@ async def assign_task_during_meeting(
         }
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to assign task: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to assign task: {str(e)}")
 
 @router.post("/meetings/{meeting_id}/end")
 async def end_live_meeting(
     meeting_id: str,
-    current_user = Depends(get_current_user),
+    current_user = Depends(require_auth),
     db = Depends(get_database)
 ):
     """End live meeting and trigger final processing"""
@@ -339,7 +339,7 @@ async def end_live_meeting(
         }
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to end meeting: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to end meeting: {str(e)}")
 
 # Helper Functions
 async def process_audio_chunk(audio_data: str, meeting_id: str) -> Optional[dict]:
@@ -405,14 +405,14 @@ async def process_meeting_completion(meeting_id: str, db):
 @router.get("/meetings/{meeting_id}/live-status")
 async def get_live_meeting_status(
     meeting_id: str,
-    current_user = Depends(get_current_user),
+    current_user = Depends(require_auth),
     db = Depends(get_database)
 ):
     """Get current status of live meeting"""
     try:
         meeting = await db.meetings.find_one({"_id": meeting_id})
         if not meeting:
-            raise HTTPException(status_code=404, detail="Meeting not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
         
         # Get transcript count
         transcript_count = await db.live_transcripts.count_documents({"meeting_id": meeting_id})
@@ -431,4 +431,4 @@ async def get_live_meeting_status(
         }
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to get meeting status: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to get meeting status: {str(e)}")

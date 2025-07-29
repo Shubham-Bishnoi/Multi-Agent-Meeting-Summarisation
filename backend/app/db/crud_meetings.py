@@ -95,7 +95,7 @@ class MeetingCRUD:
         
         return [Meeting(**meeting) for meeting in meetings], total
     
-    async def update_meeting(self, meeting_id: str, user_id: str, update_data: MeetingUpdate) -> Optional[Meeting]:
+    async def update_meeting(self, meeting_id: str, user_id: str, update_data) -> Optional[Meeting]:
         """Update a meeting"""
         db = get_database()
         
@@ -104,7 +104,11 @@ class MeetingCRUD:
         except Exception:
             return None
         
-        update_dict = {k: v for k, v in update_data.dict().items() if v is not None}
+        # Handle both MeetingUpdate objects and plain dictionaries
+        if hasattr(update_data, 'dict'):
+            update_dict = {k: v for k, v in update_data.dict().items() if v is not None}
+        else:
+            update_dict = {k: v for k, v in update_data.items() if v is not None}
         update_dict["updated_at"] = datetime.utcnow()
         
         result = await db[self.collection_name].update_one(
@@ -224,7 +228,7 @@ async def get_meeting_by_id(meeting_id: str, user_id: str) -> Optional[Meeting]:
 async def get_meetings_by_user(user_id: str, skip: int = 0, limit: int = 20, **filters) -> tuple[List[Meeting], int]:
     return await meeting_crud.get_meetings_by_user(user_id, skip, limit, **filters)
 
-async def update_meeting(meeting_id: str, user_id: str, update_data: MeetingUpdate) -> Optional[Meeting]:
+async def update_meeting(meeting_id: str, user_id: str, update_data) -> Optional[Meeting]:
     return await meeting_crud.update_meeting(meeting_id, user_id, update_data)
 
 async def update_meeting_status(meeting_id: str, **kwargs) -> bool:

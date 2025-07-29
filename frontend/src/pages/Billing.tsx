@@ -4,6 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { 
   CreditCardIcon, 
@@ -12,11 +16,25 @@ import {
   XIcon,
   TrendingUpIcon,
   UsersIcon,
-  StarIcon
+  StarIcon,
+  BuildingIcon,
+  UserIcon
 } from "lucide-react";
 
 const Billing = () => {
-  const [currentPlan, setCurrentPlan] = useState("pro");
+  const [currentPlan, setCurrentPlan] = useState("free");
+  const [memberInfo, setMemberInfo] = useState({
+    memberFirm: "",
+    location: "",
+    serviceLine: "",
+    department: "",
+    role: "",
+    experience: "",
+    specialization: "",
+    clientIndustries: "",
+    additionalInfo: ""
+  });
+  const [memberInfoCompleted, setMemberInfoCompleted] = useState(false);
 
   const plans = [
     {
@@ -36,7 +54,7 @@ const Billing = () => {
         "Limited storage",
         "No team collaboration"
       ],
-      popular: false
+      popular: true
     },
     {
       id: "pro",
@@ -53,7 +71,7 @@ const Billing = () => {
         "Export capabilities"
       ],
       limitations: [],
-      popular: true
+      popular: false
     },
     {
       id: "enterprise",
@@ -110,8 +128,9 @@ const Billing = () => {
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="member-info">Member Info</TabsTrigger>
           <TabsTrigger value="plans">Plans</TabsTrigger>
           <TabsTrigger value="usage">Usage</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
@@ -190,15 +209,216 @@ const Billing = () => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="member-info" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <BuildingIcon className="w-5 h-5" />
+                <span>KPMG Member Information</span>
+              </CardTitle>
+              <p className="text-muted-foreground">
+                Please provide your KPMG member firm details to customize your experience
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="memberFirm">Member Firm *</Label>
+                    <Select value={memberInfo.memberFirm} onValueChange={(value) => setMemberInfo({...memberInfo, memberFirm: value})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select your member firm" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="kpmg-us">KPMG US</SelectItem>
+                        <SelectItem value="kpmg-uk">KPMG UK</SelectItem>
+                        <SelectItem value="kpmg-canada">KPMG Canada</SelectItem>
+                        <SelectItem value="kpmg-australia">KPMG Australia</SelectItem>
+                        <SelectItem value="kpmg-germany">KPMG Germany</SelectItem>
+                        <SelectItem value="kpmg-netherlands">KPMG Netherlands</SelectItem>
+                        <SelectItem value="kpmg-india">KPMG India</SelectItem>
+                        <SelectItem value="kpmg-china">KPMG China</SelectItem>
+                        <SelectItem value="kpmg-japan">KPMG Japan</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="location">Office Location *</Label>
+                    <Input
+                      id="location"
+                      placeholder="e.g., New York, London, Toronto"
+                      value={memberInfo.location}
+                      onChange={(e) => setMemberInfo({...memberInfo, location: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="serviceLine">Service Line *</Label>
+                    <Select value={memberInfo.serviceLine} onValueChange={(value) => setMemberInfo({...memberInfo, serviceLine: value})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select your service line" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="audit">Audit</SelectItem>
+                        <SelectItem value="tax">Tax</SelectItem>
+                        <SelectItem value="advisory">Advisory</SelectItem>
+                        <SelectItem value="consulting">Consulting</SelectItem>
+                        <SelectItem value="deal-advisory">Deal Advisory</SelectItem>
+                        <SelectItem value="risk-consulting">Risk Consulting</SelectItem>
+                        <SelectItem value="technology">Technology</SelectItem>
+                        <SelectItem value="legal">Legal</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="department">Department/Practice Area</Label>
+                    <Select value={memberInfo.department} onValueChange={(value) => setMemberInfo({...memberInfo, department: value})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select your department" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="financial-audit">Financial Statement Audit</SelectItem>
+                        <SelectItem value="technology-assurance">Technology Assurance</SelectItem>
+                        <SelectItem value="sustainability-reporting">Sustainability Reporting</SelectItem>
+                        <SelectItem value="business-tax">Business Tax Services</SelectItem>
+                        <SelectItem value="international-tax">International Tax</SelectItem>
+                        <SelectItem value="state-local-tax">State & Local Tax</SelectItem>
+                        <SelectItem value="ma-tax">Mergers & Acquisitions Tax</SelectItem>
+                        <SelectItem value="global-mobility">Global Mobility Services</SelectItem>
+                        <SelectItem value="strategy">Strategy</SelectItem>
+                        <SelectItem value="operations">Customer & Operations</SelectItem>
+                        <SelectItem value="risk-services">Risk Services</SelectItem>
+                        <SelectItem value="cybersecurity">Cybersecurity & Technology Risk</SelectItem>
+                        <SelectItem value="finance-epm">Finance & Enterprise Performance Management</SelectItem>
+                        <SelectItem value="transaction-services">Transaction Services</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="role">Current Role</Label>
+                    <Select value={memberInfo.role} onValueChange={(value) => setMemberInfo({...memberInfo, role: value})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select your role level" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="partner">Partner</SelectItem>
+                        <SelectItem value="principal">Principal</SelectItem>
+                        <SelectItem value="director">Director</SelectItem>
+                        <SelectItem value="senior-manager">Senior Manager</SelectItem>
+                        <SelectItem value="manager">Manager</SelectItem>
+                        <SelectItem value="senior-associate">Senior Associate</SelectItem>
+                        <SelectItem value="associate">Associate</SelectItem>
+                        <SelectItem value="analyst">Analyst</SelectItem>
+                        <SelectItem value="intern">Intern</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="experience">Years of Experience</Label>
+                    <Select value={memberInfo.experience} onValueChange={(value) => setMemberInfo({...memberInfo, experience: value})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select experience level" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="0-2">0-2 years</SelectItem>
+                        <SelectItem value="3-5">3-5 years</SelectItem>
+                        <SelectItem value="6-10">6-10 years</SelectItem>
+                        <SelectItem value="11-15">11-15 years</SelectItem>
+                        <SelectItem value="16-20">16-20 years</SelectItem>
+                        <SelectItem value="20+">20+ years</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="specialization">Area of Specialization</Label>
+                    <Input
+                      id="specialization"
+                      placeholder="e.g., ESG, Digital Transformation, M&A"
+                      value={memberInfo.specialization}
+                      onChange={(e) => setMemberInfo({...memberInfo, specialization: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="clientIndustries">Primary Client Industries</Label>
+                    <Input
+                      id="clientIndustries"
+                      placeholder="e.g., Financial Services, Healthcare, Technology"
+                      value={memberInfo.clientIndustries}
+                      onChange={(e) => setMemberInfo({...memberInfo, clientIndustries: e.target.value})}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="additionalInfo">Additional Information</Label>
+                <Textarea
+                  id="additionalInfo"
+                  placeholder="Any additional information about your role, projects, or specific needs..."
+                  value={memberInfo.additionalInfo}
+                  onChange={(e) => setMemberInfo({...memberInfo, additionalInfo: e.target.value})}
+                  rows={3}
+                />
+              </div>
+
+              <div className="flex justify-end space-x-2">
+                <Button variant="outline" onClick={() => setMemberInfo({
+                  memberFirm: "",
+                  location: "",
+                  serviceLine: "",
+                  department: "",
+                  role: "",
+                  experience: "",
+                  specialization: "",
+                  clientIndustries: "",
+                  additionalInfo: ""
+                })}>
+                  Clear Form
+                </Button>
+                <Button onClick={() => {
+                  // Check if required fields are filled
+                  if (memberInfo.memberFirm && memberInfo.location && memberInfo.serviceLine) {
+                    setMemberInfoCompleted(true);
+                    toast({
+                      title: "Member information saved",
+                      description: "Your KPMG member information has been updated successfully. Your Free plan is now active!",
+                    });
+                  } else {
+                    toast({
+                      title: "Required fields missing",
+                      description: "Please fill in Member Firm, Office Location, and Service Line to activate your plan.",
+                      variant: "destructive"
+                    });
+                  }
+                }}>
+                  Save Information
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="plans" className="space-y-6">
           <div className="grid md:grid-cols-3 gap-6">
             {plans.map((plan) => (
-              <Card key={plan.id} className={`relative ${plan.popular ? 'border-primary shadow-lg' : ''}`}>
+              <Card key={plan.id} className={`relative ${plan.popular ? 'border-purple-500 shadow-lg ring-2 ring-purple-500/20' : ''}`}>
                 {plan.popular && (
                   <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-primary text-primary-foreground px-3 py-1">
+                    <Badge className="bg-purple-500 hover:bg-purple-600 text-white px-3 py-1">
                       <StarIcon className="w-3 h-3 mr-1" />
-                      Most Popular
+                      Recommended
                     </Badge>
                   </div>
                 )}
@@ -229,8 +449,8 @@ const Billing = () => {
                   </div>
                   
                   <Button 
-                    className="w-full" 
-                    variant={currentPlan === plan.id ? "secondary" : "default"}
+                    className={`w-full ${plan.popular && currentPlan !== plan.id ? 'bg-purple-500 hover:bg-purple-600 text-white' : ''}`}
+                    variant={currentPlan === plan.id ? "secondary" : (plan.popular ? "default" : "default")}
                     onClick={() => handleUpgrade(plan.id)}
                     disabled={currentPlan === plan.id}
                   >

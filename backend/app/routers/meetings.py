@@ -143,7 +143,7 @@ async def upload_meeting(
                     
                     if summary_result:
                         summary_update = {
-                            "summary": summary_result,
+                            "summary": summary_result.get("summary", "") if isinstance(summary_result, dict) else str(summary_result),
                             "summary_status": "completed",
                             "status": "summarized"
                         }
@@ -329,9 +329,9 @@ async def transcribe_meeting(
                 )
                 
                 if summary_result:
-                    # Update meeting with summary
+                    # Update meeting with summary (extract just the summary text)
                     summary_update = {
-                        "summary": summary_result,
+                        "summary": summary_result.get("summary", "") if isinstance(summary_result, dict) else str(summary_result),
                         "summary_status": "completed",
                         "status": "summarized"
                     }

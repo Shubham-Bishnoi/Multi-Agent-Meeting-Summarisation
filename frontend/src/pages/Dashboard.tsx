@@ -464,7 +464,7 @@ export default function Dashboard() {
                         <Button 
                           variant="ghost" 
                           size="sm"
-                          onClick={() => navigate(`/summaries`)}
+                          onClick={() => navigate(`/summaries/${meeting.id}`)}
                         >
                           Summary
                         </Button>

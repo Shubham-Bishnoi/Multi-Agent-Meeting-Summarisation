@@ -109,7 +109,7 @@ async def generate_summary(
             if meeting.get("status") == "transcribed":
                 update_data["status"] = "summarized"
             
-            updated_meeting = await meeting_crud.update_meeting(meeting_id, update_data)
+            updated_meeting = await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), update_data)
             if not updated_meeting:
                 raise Exception("Failed to save summary to meeting")
             
@@ -229,7 +229,7 @@ async def update_summary(
         updated_summary["updated_at"] = meeting["updated_at"]
         
         # Update meeting with new summary
-        updated_meeting = await meeting_crud.update_meeting(meeting_id, {
+        updated_meeting = await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), {
             "summary": updated_summary
         })
         
@@ -341,7 +341,7 @@ async def regenerate_summary(
             )
         
         # Clear existing summary and regenerate
-        await meeting_crud.update_meeting(meeting_id, {
+        await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), {
             "summary": None,
             "summary_status": "processing"
         })
@@ -410,7 +410,7 @@ async def regenerate_summary(
             logger.error(f"Summary regeneration error for meeting {meeting_id}: {e}")
             
             # Update status to failed
-            await meeting_crud.update_meeting(meeting_id, {
+            await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), {
                 "summary_status": "failed"
             })
             

@@ -469,7 +469,7 @@ export const liveMeetingAPI = {
 
   // WebSocket connection for live transcript
   connectToLiveTranscript(meetingId: string, token: string): WebSocket {
-    const wsUrl = `ws://localhost:8002/api/live-meeting/meetings/${meetingId}/live-transcript`;
+    const wsUrl = `ws://localhost:8000/api/live-meeting/meetings/${meetingId}/live-transcript`;
     const ws = new WebSocket(wsUrl);
     
     ws.onopen = () => {

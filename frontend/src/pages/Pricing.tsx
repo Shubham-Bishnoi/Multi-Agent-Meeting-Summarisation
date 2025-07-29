@@ -27,7 +27,7 @@ const Pricing = () => {
       name: "Free",
       description: "Perfect for individuals and small teams getting started",
       price: { monthly: 0, annual: 0 },
-      badge: null,
+      badge: "Recommended",
       features: [
         { name: "Up to 5 meetings per month", included: true },
         { name: "Basic AI transcription", included: true },
@@ -43,7 +43,7 @@ const Pricing = () => {
         { name: "Advanced analytics", included: false }
       ],
       cta: "Get Started Free",
-      popular: false
+      popular: true
     },
     {
       name: "Pro",
@@ -65,7 +65,7 @@ const Pricing = () => {
         { name: "Export capabilities", included: true }
       ],
       cta: "Start Pro Trial",
-      popular: true
+      popular: false
     },
     {
       name: "Business",
@@ -238,10 +238,10 @@ const Pricing = () => {
       <section className="container mx-auto px-4 pb-16">
         <div className="grid lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
           {plans.map((plan, index) => (
-            <Card key={index} className={`relative ${plan.popular ? 'border-primary shadow-lg scale-105' : ''}`}>
+            <Card key={index} className={`relative ${plan.popular ? 'border-purple-500 shadow-lg scale-105 ring-2 ring-purple-500/20' : ''}`}>
               {plan.badge && (
                 <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                  <Badge className={plan.popular ? 'bg-primary' : 'bg-secondary'}>
+                  <Badge className={plan.popular ? 'bg-purple-500 hover:bg-purple-600' : 'bg-secondary'}>
                     {plan.badge}
                   </Badge>
                 </div>
@@ -264,7 +264,7 @@ const Pricing = () => {
                 </div>
                 
                 <Button 
-                  className={`w-full ${plan.popular ? 'bg-primary hover:bg-primary/90' : ''}`}
+                  className={`w-full ${plan.popular ? 'bg-purple-500 hover:bg-purple-600 text-white' : ''}`}
                   variant={plan.popular ? 'default' : 'outline'}
                   asChild
                 >

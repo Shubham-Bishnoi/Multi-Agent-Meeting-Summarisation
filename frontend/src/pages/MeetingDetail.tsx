@@ -1,5 +1,5 @@
-import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { meetingsAPI, getStoredToken } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -23,25 +23,38 @@ import {
 import { toast } from '@/hooks/use-toast';
 
 export default function MeetingDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id, meetingId } = useParams<{ id: string; meetingId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const summaryRef = useRef<HTMLDivElement>(null);
+  
+  // Check if we're coming from the summary route
+  const isFromSummaryRoute = location.pathname.startsWith('/summaries/');
+  
+  // Use meetingId for summary routes, id for meeting routes
+  const actualMeetingId = meetingId || id;
 
   const { data: meeting, isLoading, error, refetch } = useQuery({
-    queryKey: ['meeting', id],
+    queryKey: ['meeting', actualMeetingId],
     queryFn: async () => {
       const token = getStoredToken();
-      if (!token || !id) throw new Error('No token or meeting ID');
-      return meetingsAPI.getMeeting(id, token);
+      if (!token || !actualMeetingId) throw new Error('No token or meeting ID');
+      return meetingsAPI.getMeeting(actualMeetingId, token);
     },
-    enabled: !!id && !!getStoredToken(),
-    refetchInterval: () => {
-      // Auto-refresh every 5 seconds if summary is still processing
-      if (meeting?.summary_status === 'processing' || meeting?.transcription_status === 'processing') {
-        return 5000;
-      }
-      return false;
-    },
+    enabled: !!actualMeetingId && !!getStoredToken(),
   });
+
+  // Auto-scroll to summary section when coming from summary route
+  useEffect(() => {
+    if (isFromSummaryRoute && meeting && summaryRef.current) {
+      setTimeout(() => {
+        summaryRef.current?.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start' 
+        });
+      }, 100);
+    }
+  }, [isFromSummaryRoute, meeting]);
 
   if (isLoading) {
     return (
@@ -64,9 +77,9 @@ export default function MeetingDetail() {
           <p className="text-muted-foreground mb-6">
             The meeting you're looking for doesn't exist or you don't have permission to view it.
           </p>
-          <Button onClick={() => navigate('/meetings')}>
+          <Button onClick={() => navigate(isFromSummaryRoute ? '/summaries' : '/meetings')}>
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Meetings
+            {isFromSummaryRoute ? 'Back to Summaries' : 'Back to Meetings'}
           </Button>
         </div>
       </div>
@@ -110,10 +123,10 @@ export default function MeetingDetail() {
           <Button 
             variant="ghost" 
             size="sm" 
-            onClick={() => navigate('/meetings')}
+            onClick={() => navigate(isFromSummaryRoute ? '/summaries' : '/meetings')}
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Meetings
+            {isFromSummaryRoute ? 'Back to Summaries' : 'Back to Meetings'}
           </Button>
           <div>
             <h1 className="text-3xl font-bold">{meeting.title}</h1>
@@ -176,11 +189,19 @@ export default function MeetingDetail() {
           </Card>
 
           {/* Summary */}
-          <Card>
+          <Card 
+            ref={summaryRef}
+            className={isFromSummaryRoute ? 'ring-2 ring-primary ring-opacity-50 shadow-lg' : ''}
+          >
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <FileText className="w-5 h-5" />
                 <span>Meeting Summary</span>
+                {isFromSummaryRoute && (
+                  <Badge variant="default" className="ml-2">
+                    Summary View
+                  </Badge>
+                )}
                 {meeting.summary_status === 'processing' && (
                   <Badge variant="secondary" className="ml-2">
                     Processing...

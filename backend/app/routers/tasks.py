@@ -76,7 +76,7 @@ async def extract_tasks(
             return task_responses
         
         # Update meeting status to processing
-        await update_meeting(db, meeting_id, {
+        await update_meeting(meeting_id, str(current_user["_id"]), {
             "task_extraction_status": "processing"
         })
         
@@ -91,7 +91,7 @@ async def extract_tasks(
             if not extracted_tasks:
                 logger.warning(f"No tasks extracted from meeting {meeting_id}")
                 # Update status to completed even if no tasks found
-                await update_meeting(db, meeting_id, {
+                await update_meeting(meeting_id, str(current_user["_id"]), {
                     "task_extraction_status": "completed"
                 })
                 return []
@@ -133,7 +133,7 @@ async def extract_tasks(
             if meeting.get("status") in ["transcribed", "summarized"]:
                 update_data["status"] = "completed"
             
-            await update_meeting(db, meeting_id, update_data)
+            await update_meeting(meeting_id, str(current_user["_id"]), update_data)
             
             logger.info(f"Successfully extracted {len(created_tasks)} tasks from meeting {meeting_id}")
             return created_tasks
@@ -142,7 +142,7 @@ async def extract_tasks(
             logger.error(f"Task extraction error for meeting {meeting_id}: {e}")
             
             # Update status to failed
-            await update_meeting(db, meeting_id, {
+            await update_meeting(meeting_id, str(current_user["_id"]), {
                 "task_extraction_status": "failed"
             })
             
