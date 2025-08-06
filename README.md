@@ -375,18 +375,7 @@ Summarize. Assign. Track./
 
 ## Team and Development
 
-**Project Lead**: Shubham Bishnoi - AI Research Engineer, KPMG
-
-**Development Team**:
-- Ankit Sharma - Backend Development
-- Gayathri Nair - Frontend Development
-- Sashawat Kumar - AI Integration
-- Yogitha Reddy - Database Design
-- Lavanaya Singh - UI/UX Design
-- Jehan Patel - Testing and QA
-- Gauri Mehta - Documentation
-- Pragya Jain - DevOps and Deployment
-- Rashmi Gupta - Security and Compliance
+**Project**: Meeting Summarizer and Task Assigner
 
 **KPMG AI Research Team** - Strategic oversight and technical guidance
 
@@ -398,8 +387,6 @@ This project is developed as part of KPMG's AI Research initiative. All rights r
 
 - **Technical Documentation**: Complete API specification available in apiSpec.md
 - **Architecture Details**: Comprehensive system documentation in COMPLETE_PROJECT_DOCUMENTATION.md
-- **Issue Tracking**: Internal KPMG project management systems
-- **Support Contact**: KPMG AI Research Team
 
 ---
 
