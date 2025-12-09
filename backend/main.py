@@ -9,6 +9,7 @@ import uvicorn
 from app.config import settings
 from app.db.database import connect_to_mongo, close_mongo_connection, create_indexes
 from app.routers import auth, meetings, summary, tasks, chat, live_meeting
+from app.routers import meeting_compat
 
 # Configure logging
 logging.basicConfig(
@@ -85,6 +86,7 @@ app.include_router(summary.router, prefix="/api")
 app.include_router(tasks.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
 app.include_router(live_meeting.router, prefix="/api/live-meeting")
+app.include_router(meeting_compat.router, prefix="/api")
 
 # Root endpoints
 @app.get("/")

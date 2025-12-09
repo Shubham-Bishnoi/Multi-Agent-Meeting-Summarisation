@@ -8,6 +8,8 @@ from app.models.summary import (
 )
 from app.models.meeting import MeetingResponse
 from app.services.summarizer import summarizer
+from app.services.task_agent import task_agent
+from app.db.crud_tasks import task_crud, create_bulk_tasks
 from app.db.crud_meetings import meeting_crud
 from app.db.database import get_database
 from app.routers.auth import require_auth
@@ -493,3 +495,51 @@ async def get_summary_statistics(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Error retrieving summary statistics"
         )
+
+@router.post("/generate-summary-and-tasks/{meeting_id}")
+async def generate_summary_and_tasks(meeting_id: str, current_user: dict = Depends(require_auth)):
+    try:
+        meeting = await meeting_crud.get_meeting_by_id(meeting_id, str(current_user["_id"]))
+        if not meeting:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+        if not meeting.transcript:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Transcript not available")
+        summary_result = await summarizer.generate_summary(
+            transcript=meeting.transcript,
+            meeting_title=meeting.title,
+            participants=meeting.participants or [],
+            summary_type="comprehensive"
+        )
+        summary_data = {
+            "content": summary_result["summary"],
+            "chunks": summary_result["chunks"],
+            "summary_type": "comprehensive",
+            "processing_time_seconds": summary_result.get("processing_time", 0.0),
+            "model_used": summary_result.get("model_used", "gpt-3.5-turbo"),
+            "created_at": meeting.updated_at,
+            "updated_at": meeting.updated_at
+        }
+        await meeting_crud.update_meeting(meeting_id, str(current_user["_id"]), {"summary": summary_data, "summary_status": "completed"})
+        extracted = await task_agent.extract_tasks(
+            transcript=summary_result["summary"],
+            meeting_title=meeting.title,
+            participants=meeting.participants or []
+        )
+        for t in extracted:
+            t.meeting_id = meeting_id
+        created_tasks = await create_bulk_tasks(extracted, str(current_user["_id"]))
+        tasks_payload = []
+        for t in created_tasks:
+            tasks_payload.append({
+                "task": t.title,
+                "assigned_to": t.assignee,
+                "due_date": t.due_date.isoformat() if t.due_date else None,
+                "priority": t.priority
+            })
+        await meeting_crud.update_meeting_status(meeting_id, task_extraction_status="completed")
+        return {"summary": summary_result["summary"], "tasks": tasks_payload}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generating summary and tasks: {e}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to generate summary and tasks")
